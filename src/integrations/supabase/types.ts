@@ -23,6 +23,10 @@ export type Database = {
           entity_id: string | null
           entity_type: string
           id: string
+          kind: Database["public"]["Enums"]["activity_kind"]
+          lead_id: string | null
+          meta: Json
+          occurred_at: string
         }
         Insert: {
           action: string
@@ -32,6 +36,10 @@ export type Database = {
           entity_id?: string | null
           entity_type: string
           id?: string
+          kind?: Database["public"]["Enums"]["activity_kind"]
+          lead_id?: string | null
+          meta?: Json
+          occurred_at?: string
         }
         Update: {
           action?: string
@@ -41,8 +49,67 @@ export type Database = {
           entity_id?: string | null
           entity_type?: string
           id?: string
+          kind?: Database["public"]["Enums"]["activity_kind"]
+          lead_id?: string | null
+          meta?: Json
+          occurred_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calls: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          direction: Database["public"]["Enums"]["call_direction"]
+          duration_minutes: number
+          id: string
+          lead_id: string
+          next_follow_up_at: string | null
+          notes: string | null
+          occurred_at: string
+          result: Database["public"]["Enums"]["call_result"]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          direction?: Database["public"]["Enums"]["call_direction"]
+          duration_minutes?: number
+          id?: string
+          lead_id: string
+          next_follow_up_at?: string | null
+          notes?: string | null
+          occurred_at?: string
+          result?: Database["public"]["Enums"]["call_result"]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          direction?: Database["public"]["Enums"]["call_direction"]
+          duration_minutes?: number
+          id?: string
+          lead_id?: string
+          next_follow_up_at?: string | null
+          notes?: string | null
+          occurred_at?: string
+          result?: Database["public"]["Enums"]["call_result"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calls_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       deals: {
         Row: {
@@ -96,43 +163,85 @@ export type Database = {
       }
       leads: {
         Row: {
+          address: string | null
+          assigned_to: string | null
           clinic: string | null
+          contact_person: string | null
           created_at: string
           created_by: string | null
+          deal_value: number
           email: string | null
           id: string
+          industry: string | null
+          last_contacted_at: string | null
+          lost_reason: string | null
           name: string
+          next_action: string | null
+          next_action_at: string | null
           notes: string | null
           phone: string | null
+          priority: Database["public"]["Enums"]["lead_priority"]
+          score: number
           source: Database["public"]["Enums"]["lead_source"]
+          stage: Database["public"]["Enums"]["lead_stage"]
           status: Database["public"]["Enums"]["lead_status"]
+          tags: string[]
           updated_at: string
+          website: string | null
         }
         Insert: {
+          address?: string | null
+          assigned_to?: string | null
           clinic?: string | null
+          contact_person?: string | null
           created_at?: string
           created_by?: string | null
+          deal_value?: number
           email?: string | null
           id?: string
+          industry?: string | null
+          last_contacted_at?: string | null
+          lost_reason?: string | null
           name: string
+          next_action?: string | null
+          next_action_at?: string | null
           notes?: string | null
           phone?: string | null
+          priority?: Database["public"]["Enums"]["lead_priority"]
+          score?: number
           source?: Database["public"]["Enums"]["lead_source"]
+          stage?: Database["public"]["Enums"]["lead_stage"]
           status?: Database["public"]["Enums"]["lead_status"]
+          tags?: string[]
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          address?: string | null
+          assigned_to?: string | null
           clinic?: string | null
+          contact_person?: string | null
           created_at?: string
           created_by?: string | null
+          deal_value?: number
           email?: string | null
           id?: string
+          industry?: string | null
+          last_contacted_at?: string | null
+          lost_reason?: string | null
           name?: string
+          next_action?: string | null
+          next_action_at?: string | null
           notes?: string | null
           phone?: string | null
+          priority?: Database["public"]["Enums"]["lead_priority"]
+          score?: number
           source?: Database["public"]["Enums"]["lead_source"]
+          stage?: Database["public"]["Enums"]["lead_stage"]
           status?: Database["public"]["Enums"]["lead_status"]
+          tags?: string[]
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
@@ -245,6 +354,62 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          kind: Database["public"]["Enums"]["task_kind"]
+          lead_id: string | null
+          priority: Database["public"]["Enums"]["lead_priority"]
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["task_kind"]
+          lead_id?: string | null
+          priority?: Database["public"]["Enums"]["lead_priority"]
+          status?: Database["public"]["Enums"]["task_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["task_kind"]
+          lead_id?: string | null
+          priority?: Database["public"]["Enums"]["lead_priority"]
+          status?: Database["public"]["Enums"]["task_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -280,11 +445,44 @@ export type Database = {
       }
     }
     Enums: {
+      activity_kind:
+        | "call"
+        | "message"
+        | "note"
+        | "meeting"
+        | "task"
+        | "followup"
+        | "status_change"
+        | "edit"
+        | "proposal"
+        | "deal"
       app_role: "admin" | "staff"
+      call_direction: "incoming" | "outgoing"
+      call_result:
+        | "connected"
+        | "no_answer"
+        | "voicemail"
+        | "busy"
+        | "wrong_number"
+        | "callback"
+        | "not_interested"
       deal_stage: "discovery" | "proposal_sent" | "negotiation" | "won" | "lost"
+      lead_priority: "low" | "medium" | "high" | "urgent"
       lead_source: "instagram" | "whatsapp" | "referral" | "website" | "other"
+      lead_stage:
+        | "new_lead"
+        | "contacted"
+        | "responded"
+        | "interested"
+        | "meeting"
+        | "proposal"
+        | "negotiation"
+        | "won"
+        | "lost"
       lead_status: "new" | "contacted" | "qualified" | "lost"
       proposal_status: "draft" | "sent" | "accepted" | "rejected"
+      task_kind: "task" | "meeting" | "followup"
+      task_status: "open" | "done" | "cancelled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -412,11 +610,47 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      activity_kind: [
+        "call",
+        "message",
+        "note",
+        "meeting",
+        "task",
+        "followup",
+        "status_change",
+        "edit",
+        "proposal",
+        "deal",
+      ],
       app_role: ["admin", "staff"],
+      call_direction: ["incoming", "outgoing"],
+      call_result: [
+        "connected",
+        "no_answer",
+        "voicemail",
+        "busy",
+        "wrong_number",
+        "callback",
+        "not_interested",
+      ],
       deal_stage: ["discovery", "proposal_sent", "negotiation", "won", "lost"],
+      lead_priority: ["low", "medium", "high", "urgent"],
       lead_source: ["instagram", "whatsapp", "referral", "website", "other"],
+      lead_stage: [
+        "new_lead",
+        "contacted",
+        "responded",
+        "interested",
+        "meeting",
+        "proposal",
+        "negotiation",
+        "won",
+        "lost",
+      ],
       lead_status: ["new", "contacted", "qualified", "lost"],
       proposal_status: ["draft", "sent", "accepted", "rejected"],
+      task_kind: ["task", "meeting", "followup"],
+      task_status: ["open", "done", "cancelled"],
     },
   },
 } as const
