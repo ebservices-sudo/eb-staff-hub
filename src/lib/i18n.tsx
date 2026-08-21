@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { crmSq, crmEn } from "./i18n-crm";
 
 export type Lang = "sq" | "en";
 
