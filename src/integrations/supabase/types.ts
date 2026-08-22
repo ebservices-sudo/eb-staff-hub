@@ -480,7 +480,7 @@ export type Database = {
         | "won"
         | "lost"
       lead_status: "new" | "contacted" | "qualified" | "lost"
-      proposal_status: "draft" | "sent" | "accepted" | "rejected"
+      proposal_status: "draft" | "sent" | "viewed" | "accepted" | "rejected"
       task_kind: "task" | "meeting" | "followup"
       task_status: "open" | "done" | "cancelled"
     }
@@ -648,7 +648,7 @@ export const Constants = {
         "lost",
       ],
       lead_status: ["new", "contacted", "qualified", "lost"],
-      proposal_status: ["draft", "sent", "accepted", "rejected"],
+      proposal_status: ["draft", "sent", "viewed", "accepted", "rejected"],
       task_kind: ["task", "meeting", "followup"],
       task_status: ["open", "done", "cancelled"],
     },
