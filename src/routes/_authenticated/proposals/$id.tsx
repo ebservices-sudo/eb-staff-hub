@@ -1,9 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Printer } from "lucide-react";
+import { toast } from "sonner";
+
+const PROPOSAL_STATUSES = ["draft", "sent", "viewed", "accepted", "rejected"] as const;
+type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export const Route = createFileRoute("/_authenticated/proposals/$id")({
   head: () => ({ meta: [{ title: "Proposal — EB Services CRM" }] }),
@@ -28,6 +33,33 @@ function ProposalDetailPage() {
     },
   });
 
+  const qc = useQueryClient();
+  const updStatus = useMutation({
+    mutationFn: async (status: ProposalStatus) => {
+      const { error } = await supabase.from("proposals").update({ status }).eq("id", id);
+      if (error) throw error;
+      const { data: u } = await supabase.auth.getUser();
+      if (u.user?.id) {
+        await supabase.from("activities").insert({
+          actor_id: u.user.id,
+          entity_type: "proposal",
+          entity_id: id,
+          lead_id: data?.lead_id ?? null,
+          kind: "proposal",
+          action: "status_change",
+          description: `Proposal "${data?.title ?? ""}" → ${status}`,
+        });
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proposal", id] });
+      qc.invalidateQueries({ queryKey: ["proposals"] });
+      qc.invalidateQueries({ queryKey: ["recent-activity"] });
+      toast.success(t("toast.saved"));
+    },
+    onError: () => toast.error(t("toast.error")),
+  });
+
   if (!data) return <div className="text-muted-foreground">{t("common.loading")}</div>;
 
   const items = (data.proposal_items ?? []).slice().sort((a, b) => a.position - b.position);
@@ -41,10 +73,23 @@ function ProposalDetailPage() {
         <button onClick={() => navigate({ to: "/proposals" })} className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-4 w-4" /> {t("prop.back")}
         </button>
+        <div className="flex items-center gap-2">
+        <Select value={data.status} onValueChange={(v) => updStatus.mutate(v as ProposalStatus)}>
+          <SelectTrigger className="h-9 w-[170px] bg-white/5 border-white/10 rounded-full text-xs" aria-label={t("pstatus.label")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PROPOSAL_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>{t(`pstatus.${s}`)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
           <Printer className="h-4 w-4 mr-1" /> {t("prop.print")}
         </Button>
+        </div>
       </div>
+
 
       <div className="glass-card p-10 print:bg-white print:text-black print:shadow-none print:rounded-none print:border-0">
         <div className="flex items-start justify-between gap-6 pb-8 border-b border-white/10 print:border-black/20">

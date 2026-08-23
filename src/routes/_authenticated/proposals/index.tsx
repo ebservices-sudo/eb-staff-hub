@@ -27,6 +27,7 @@ function ProposalsListPage() {
   const statusColor: Record<string, string> = {
     draft: "bg-white/5 text-muted-foreground border-white/10",
     sent: "bg-primary/20 text-primary border-primary/30",
+    viewed: "bg-accent/20 text-accent border-accent/30",
     accepted: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     rejected: "bg-destructive/20 text-destructive border-destructive/30",
   };
