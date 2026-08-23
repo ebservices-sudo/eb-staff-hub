@@ -87,7 +87,9 @@ function ProposalDetailPage() {
         <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
           <Printer className="h-4 w-4 mr-1" /> {t("prop.print")}
         </Button>
+        </div>
       </div>
+
 
       <div className="glass-card p-10 print:bg-white print:text-black print:shadow-none print:rounded-none print:border-0">
         <div className="flex items-start justify-between gap-6 pb-8 border-b border-white/10 print:border-black/20">
