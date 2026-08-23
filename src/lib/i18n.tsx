@@ -85,6 +85,8 @@ const sq: Dict = {
   "prop.empty": "Asnjë propozim",
   "pstatus.draft": "Draft",
   "pstatus.sent": "Dërguar",
+  "pstatus.viewed": "Shikuar",
+  "pstatus.label": "Statusi i propozimit",
   "pstatus.accepted": "Pranuar",
   "pstatus.rejected": "Refuzuar",
   "common.cancel": "Anulo",
