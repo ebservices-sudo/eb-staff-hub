@@ -180,6 +180,8 @@ const en: Dict = {
   "prop.empty": "No proposals",
   "pstatus.draft": "Draft",
   "pstatus.sent": "Sent",
+  "pstatus.viewed": "Viewed",
+  "pstatus.label": "Proposal status",
   "pstatus.accepted": "Accepted",
   "pstatus.rejected": "Rejected",
   "common.cancel": "Cancel",
