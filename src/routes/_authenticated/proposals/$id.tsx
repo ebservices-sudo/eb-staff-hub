@@ -1,9 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ArrowLeft, Printer } from "lucide-react";
+import { toast } from "sonner";
+
+const PROPOSAL_STATUSES = ["draft", "sent", "viewed", "accepted", "rejected"] as const;
+type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export const Route = createFileRoute("/_authenticated/proposals/$id")({
   head: () => ({ meta: [{ title: "Proposal — EB Services CRM" }] }),
