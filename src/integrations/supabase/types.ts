@@ -111,6 +111,154 @@ export type Database = {
           },
         ]
       }
+      contract_items: {
+        Row: {
+          contract_id: string
+          created_at: string
+          description: string
+          group_label: string | null
+          id: string
+          includes: string | null
+          period: string | null
+          plan_label: string | null
+          position: number
+          quantity: number
+          unit_price: number
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          description: string
+          group_label?: string | null
+          id?: string
+          includes?: string | null
+          period?: string | null
+          plan_label?: string | null
+          position?: number
+          quantity?: number
+          unit_price?: number
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          description?: string
+          group_label?: string | null
+          id?: string
+          includes?: string | null
+          period?: string | null
+          plan_label?: string | null
+          position?: number
+          quantity?: number
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_items_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          billing_cycle: string
+          client: string
+          client_address: string | null
+          client_email: string | null
+          client_legal_name: string | null
+          client_phone: string | null
+          client_tax_id: string | null
+          contact_person: string | null
+          created_at: string
+          created_by: string | null
+          end_date: string | null
+          id: string
+          intro: string | null
+          lead_id: string | null
+          notes: string | null
+          plan: string | null
+          public_token: string
+          signed_at: string | null
+          signer_name: string | null
+          start_date: string | null
+          status: Database["public"]["Enums"]["contract_status"]
+          terms: string | null
+          title: string
+          updated_at: string
+          valid_until: string | null
+          vat_enabled: boolean
+          vat_rate: number
+        }
+        Insert: {
+          billing_cycle?: string
+          client: string
+          client_address?: string | null
+          client_email?: string | null
+          client_legal_name?: string | null
+          client_phone?: string | null
+          client_tax_id?: string | null
+          contact_person?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          intro?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          plan?: string | null
+          public_token?: string
+          signed_at?: string | null
+          signer_name?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          terms?: string | null
+          title: string
+          updated_at?: string
+          valid_until?: string | null
+          vat_enabled?: boolean
+          vat_rate?: number
+        }
+        Update: {
+          billing_cycle?: string
+          client?: string
+          client_address?: string | null
+          client_email?: string | null
+          client_legal_name?: string | null
+          client_phone?: string | null
+          client_tax_id?: string | null
+          contact_person?: string | null
+          created_at?: string
+          created_by?: string | null
+          end_date?: string | null
+          id?: string
+          intro?: string | null
+          lead_id?: string | null
+          notes?: string | null
+          plan?: string | null
+          public_token?: string
+          signed_at?: string | null
+          signer_name?: string | null
+          start_date?: string | null
+          status?: Database["public"]["Enums"]["contract_status"]
+          terms?: string | null
+          title?: string
+          updated_at?: string
+          valid_until?: string | null
+          vat_enabled?: boolean
+          vat_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deals: {
         Row: {
           client: string
@@ -273,7 +421,11 @@ export type Database = {
         Row: {
           created_at: string
           description: string
+          group_label: string | null
           id: string
+          includes: string | null
+          period: string | null
+          plan_label: string | null
           position: number
           proposal_id: string
           quantity: number
@@ -282,7 +434,11 @@ export type Database = {
         Insert: {
           created_at?: string
           description: string
+          group_label?: string | null
           id?: string
+          includes?: string | null
+          period?: string | null
+          plan_label?: string | null
           position?: number
           proposal_id: string
           quantity?: number
@@ -291,7 +447,11 @@ export type Database = {
         Update: {
           created_at?: string
           description?: string
+          group_label?: string | null
           id?: string
+          includes?: string | null
+          period?: string | null
+          plan_label?: string | null
           position?: number
           proposal_id?: string
           quantity?: number
@@ -315,10 +475,13 @@ export type Database = {
           id: string
           intro: string | null
           lead_id: string | null
+          public_token: string
           status: Database["public"]["Enums"]["proposal_status"]
           title: string
           updated_at: string
           valid_until: string | null
+          vat_enabled: boolean
+          vat_rate: number
         }
         Insert: {
           client: string
@@ -327,10 +490,13 @@ export type Database = {
           id?: string
           intro?: string | null
           lead_id?: string | null
+          public_token?: string
           status?: Database["public"]["Enums"]["proposal_status"]
           title: string
           updated_at?: string
           valid_until?: string | null
+          vat_enabled?: boolean
+          vat_rate?: number
         }
         Update: {
           client?: string
@@ -339,10 +505,13 @@ export type Database = {
           id?: string
           intro?: string | null
           lead_id?: string | null
+          public_token?: string
           status?: Database["public"]["Enums"]["proposal_status"]
           title?: string
           updated_at?: string
           valid_until?: string | null
+          vat_enabled?: boolean
+          vat_rate?: number
         }
         Relationships: [
           {
@@ -466,6 +635,7 @@ export type Database = {
         | "wrong_number"
         | "callback"
         | "not_interested"
+      contract_status: "draft" | "sent" | "signed" | "declined" | "expired"
       deal_stage: "discovery" | "proposal_sent" | "negotiation" | "won" | "lost"
       lead_priority: "low" | "medium" | "high" | "urgent"
       lead_source: "instagram" | "whatsapp" | "referral" | "website" | "other"
@@ -633,6 +803,7 @@ export const Constants = {
         "callback",
         "not_interested",
       ],
+      contract_status: ["draft", "sent", "signed", "declined", "expired"],
       deal_stage: ["discovery", "proposal_sent", "negotiation", "won", "lost"],
       lead_priority: ["low", "medium", "high", "urgent"],
       lead_source: ["instagram", "whatsapp", "referral", "website", "other"],
