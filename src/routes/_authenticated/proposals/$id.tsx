@@ -73,6 +73,17 @@ function ProposalDetailPage() {
         <button onClick={() => navigate({ to: "/proposals" })} className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
           <ArrowLeft className="h-4 w-4" /> {t("prop.back")}
         </button>
+        <div className="flex items-center gap-2">
+        <Select value={data.status} onValueChange={(v) => updStatus.mutate(v as ProposalStatus)}>
+          <SelectTrigger className="h-9 w-[170px] bg-white/5 border-white/10 rounded-full text-xs" aria-label={t("pstatus.label")}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {PROPOSAL_STATUSES.map((s) => (
+              <SelectItem key={s} value={s}>{t(`pstatus.${s}`)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
           <Printer className="h-4 w-4 mr-1" /> {t("prop.print")}
         </Button>
