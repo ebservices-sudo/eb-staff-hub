@@ -145,3 +145,43 @@
 @utility brand-glow {
   box-shadow: var(--shadow-glow);
 }
+
+/* Document paper (contracts & proposals) — always light, matches printed output */
+:root {
+  --paper: oklch(1 0 0);
+  --paper-ink: oklch(0.22 0.03 265);
+  --paper-muted: oklch(0.55 0.02 265);
+  --paper-line: oklch(0.9 0.01 265);
+  --paper-soft: oklch(0.975 0.005 265);
+  --paper-navy: oklch(0.28 0.09 265);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-line: var(--paper-line);
+  --color-paper-soft: var(--paper-soft);
+  --color-paper-navy: var(--paper-navy);
+}
+
+@utility doc-sheet {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+@media print {
+  html, body {
+    background: #fff !important;
+    background-image: none !important;
+    color: #111 !important;
+  }
+  .print\:hidden { display: none !important; }
+  .doc-sheet {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  @page { margin: 14mm; }
+}
