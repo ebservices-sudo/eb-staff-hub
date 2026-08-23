@@ -33,6 +33,33 @@ function ProposalDetailPage() {
     },
   });
 
+  const qc = useQueryClient();
+  const updStatus = useMutation({
+    mutationFn: async (status: ProposalStatus) => {
+      const { error } = await supabase.from("proposals").update({ status }).eq("id", id);
+      if (error) throw error;
+      const { data: u } = await supabase.auth.getUser();
+      if (u.user?.id) {
+        await supabase.from("activities").insert({
+          actor_id: u.user.id,
+          entity_type: "proposal",
+          entity_id: id,
+          lead_id: data?.lead_id ?? null,
+          kind: "proposal",
+          action: "status_change",
+          description: `Proposal "${data?.title ?? ""}" → ${status}`,
+        });
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proposal", id] });
+      qc.invalidateQueries({ queryKey: ["proposals"] });
+      qc.invalidateQueries({ queryKey: ["recent-activity"] });
+      toast.success(t("toast.saved"));
+    },
+    onError: () => toast.error(t("toast.error")),
+  });
+
   if (!data) return <div className="text-muted-foreground">{t("common.loading")}</div>;
 
   const items = (data.proposal_items ?? []).slice().sort((a, b) => a.position - b.position);
