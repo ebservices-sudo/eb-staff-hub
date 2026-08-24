@@ -20,9 +20,13 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedProposalsIndexRouteImport } from './routes/_authenticated/proposals/index'
 import { Route as AuthenticatedLeadsIndexRouteImport } from './routes/_authenticated/leads/index'
+import { Route as AuthenticatedContractsIndexRouteImport } from './routes/_authenticated/contracts/index'
+import { Route as ShareKindTokenRouteImport } from './routes/share.$kind.$token'
 import { Route as AuthenticatedProposalsNewRouteImport } from './routes/_authenticated/proposals/new'
 import { Route as AuthenticatedProposalsIdRouteImport } from './routes/_authenticated/proposals/$id'
 import { Route as AuthenticatedLeadsIdRouteImport } from './routes/_authenticated/leads/$id'
+import { Route as AuthenticatedContractsNewRouteImport } from './routes/_authenticated/contracts/new'
+import { Route as AuthenticatedContractsIdRouteImport } from './routes/_authenticated/contracts/$id'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -79,6 +83,17 @@ const AuthenticatedLeadsIndexRoute = AuthenticatedLeadsIndexRouteImport.update({
   path: '/leads/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedContractsIndexRoute =
+  AuthenticatedContractsIndexRouteImport.update({
+    id: '/contracts/',
+    path: '/contracts/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const ShareKindTokenRoute = ShareKindTokenRouteImport.update({
+  id: '/share/$kind/$token',
+  path: '/share/$kind/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedProposalsNewRoute =
   AuthenticatedProposalsNewRouteImport.update({
     id: '/proposals/new',
@@ -96,6 +111,18 @@ const AuthenticatedLeadsIdRoute = AuthenticatedLeadsIdRouteImport.update({
   path: '/leads/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedContractsNewRoute =
+  AuthenticatedContractsNewRouteImport.update({
+    id: '/contracts/new',
+    path: '/contracts/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedContractsIdRoute =
+  AuthenticatedContractsIdRouteImport.update({
+    id: '/contracts/$id',
+    path: '/contracts/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -106,9 +133,13 @@ export interface FileRoutesByFullPath {
   '/followups': typeof AuthenticatedFollowupsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/contracts/$id': typeof AuthenticatedContractsIdRoute
+  '/contracts/new': typeof AuthenticatedContractsNewRoute
   '/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/proposals/$id': typeof AuthenticatedProposalsIdRoute
   '/proposals/new': typeof AuthenticatedProposalsNewRoute
+  '/share/$kind/$token': typeof ShareKindTokenRoute
+  '/contracts/': typeof AuthenticatedContractsIndexRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
   '/proposals/': typeof AuthenticatedProposalsIndexRoute
 }
@@ -121,9 +152,13 @@ export interface FileRoutesByTo {
   '/followups': typeof AuthenticatedFollowupsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/team': typeof AuthenticatedTeamRoute
+  '/contracts/$id': typeof AuthenticatedContractsIdRoute
+  '/contracts/new': typeof AuthenticatedContractsNewRoute
   '/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/proposals/$id': typeof AuthenticatedProposalsIdRoute
   '/proposals/new': typeof AuthenticatedProposalsNewRoute
+  '/share/$kind/$token': typeof ShareKindTokenRoute
+  '/contracts': typeof AuthenticatedContractsIndexRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
   '/proposals': typeof AuthenticatedProposalsIndexRoute
 }
@@ -138,9 +173,13 @@ export interface FileRoutesById {
   '/_authenticated/followups': typeof AuthenticatedFollowupsRoute
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
+  '/_authenticated/contracts/$id': typeof AuthenticatedContractsIdRoute
+  '/_authenticated/contracts/new': typeof AuthenticatedContractsNewRoute
   '/_authenticated/leads/$id': typeof AuthenticatedLeadsIdRoute
   '/_authenticated/proposals/$id': typeof AuthenticatedProposalsIdRoute
   '/_authenticated/proposals/new': typeof AuthenticatedProposalsNewRoute
+  '/share/$kind/$token': typeof ShareKindTokenRoute
+  '/_authenticated/contracts/': typeof AuthenticatedContractsIndexRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
   '/_authenticated/proposals/': typeof AuthenticatedProposalsIndexRoute
 }
@@ -155,9 +194,13 @@ export interface FileRouteTypes {
     | '/followups'
     | '/pipeline'
     | '/team'
+    | '/contracts/$id'
+    | '/contracts/new'
     | '/leads/$id'
     | '/proposals/$id'
     | '/proposals/new'
+    | '/share/$kind/$token'
+    | '/contracts/'
     | '/leads/'
     | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
@@ -170,9 +213,13 @@ export interface FileRouteTypes {
     | '/followups'
     | '/pipeline'
     | '/team'
+    | '/contracts/$id'
+    | '/contracts/new'
     | '/leads/$id'
     | '/proposals/$id'
     | '/proposals/new'
+    | '/share/$kind/$token'
+    | '/contracts'
     | '/leads'
     | '/proposals'
   id:
@@ -186,9 +233,13 @@ export interface FileRouteTypes {
     | '/_authenticated/followups'
     | '/_authenticated/pipeline'
     | '/_authenticated/team'
+    | '/_authenticated/contracts/$id'
+    | '/_authenticated/contracts/new'
     | '/_authenticated/leads/$id'
     | '/_authenticated/proposals/$id'
     | '/_authenticated/proposals/new'
+    | '/share/$kind/$token'
+    | '/_authenticated/contracts/'
     | '/_authenticated/leads/'
     | '/_authenticated/proposals/'
   fileRoutesById: FileRoutesById
@@ -197,6 +248,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ShareKindTokenRoute: typeof ShareKindTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -278,6 +330,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeadsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/contracts/': {
+      id: '/_authenticated/contracts/'
+      path: '/contracts'
+      fullPath: '/contracts/'
+      preLoaderRoute: typeof AuthenticatedContractsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/share/$kind/$token': {
+      id: '/share/$kind/$token'
+      path: '/share/$kind/$token'
+      fullPath: '/share/$kind/$token'
+      preLoaderRoute: typeof ShareKindTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/proposals/new': {
       id: '/_authenticated/proposals/new'
       path: '/proposals/new'
@@ -299,6 +365,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeadsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/contracts/new': {
+      id: '/_authenticated/contracts/new'
+      path: '/contracts/new'
+      fullPath: '/contracts/new'
+      preLoaderRoute: typeof AuthenticatedContractsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/contracts/$id': {
+      id: '/_authenticated/contracts/$id'
+      path: '/contracts/$id'
+      fullPath: '/contracts/$id'
+      preLoaderRoute: typeof AuthenticatedContractsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -309,9 +389,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFollowupsRoute: typeof AuthenticatedFollowupsRoute
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
+  AuthenticatedContractsIdRoute: typeof AuthenticatedContractsIdRoute
+  AuthenticatedContractsNewRoute: typeof AuthenticatedContractsNewRoute
   AuthenticatedLeadsIdRoute: typeof AuthenticatedLeadsIdRoute
   AuthenticatedProposalsIdRoute: typeof AuthenticatedProposalsIdRoute
   AuthenticatedProposalsNewRoute: typeof AuthenticatedProposalsNewRoute
+  AuthenticatedContractsIndexRoute: typeof AuthenticatedContractsIndexRoute
   AuthenticatedLeadsIndexRoute: typeof AuthenticatedLeadsIndexRoute
   AuthenticatedProposalsIndexRoute: typeof AuthenticatedProposalsIndexRoute
 }
@@ -323,9 +406,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFollowupsRoute: AuthenticatedFollowupsRoute,
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
+  AuthenticatedContractsIdRoute: AuthenticatedContractsIdRoute,
+  AuthenticatedContractsNewRoute: AuthenticatedContractsNewRoute,
   AuthenticatedLeadsIdRoute: AuthenticatedLeadsIdRoute,
   AuthenticatedProposalsIdRoute: AuthenticatedProposalsIdRoute,
   AuthenticatedProposalsNewRoute: AuthenticatedProposalsNewRoute,
+  AuthenticatedContractsIndexRoute: AuthenticatedContractsIndexRoute,
   AuthenticatedLeadsIndexRoute: AuthenticatedLeadsIndexRoute,
   AuthenticatedProposalsIndexRoute: AuthenticatedProposalsIndexRoute,
 }
@@ -337,6 +423,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ShareKindTokenRoute: ShareKindTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
