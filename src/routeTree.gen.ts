@@ -27,6 +27,7 @@ import { Route as AuthenticatedProposalsIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedLeadsIdRouteImport } from './routes/_authenticated/leads/$id'
 import { Route as AuthenticatedContractsNewRouteImport } from './routes/_authenticated/contracts/new'
 import { Route as AuthenticatedContractsIdRouteImport } from './routes/_authenticated/contracts/$id'
+import { Route as AuthenticatedContractsIdEditRouteImport } from './routes/_authenticated/contracts/$id_.edit'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -123,6 +124,12 @@ const AuthenticatedContractsIdRoute =
     path: '/contracts/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedContractsIdEditRoute =
+  AuthenticatedContractsIdEditRouteImport.update({
+    id: '/contracts/$id_/edit',
+    path: '/contracts/$id/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
   '/contracts/': typeof AuthenticatedContractsIndexRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
   '/proposals/': typeof AuthenticatedProposalsIndexRoute
+  '/contracts/$id/edit': typeof AuthenticatedContractsIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -161,6 +169,7 @@ export interface FileRoutesByTo {
   '/contracts': typeof AuthenticatedContractsIndexRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
   '/proposals': typeof AuthenticatedProposalsIndexRoute
+  '/contracts/$id/edit': typeof AuthenticatedContractsIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -182,6 +191,7 @@ export interface FileRoutesById {
   '/_authenticated/contracts/': typeof AuthenticatedContractsIndexRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
   '/_authenticated/proposals/': typeof AuthenticatedProposalsIndexRoute
+  '/_authenticated/contracts/$id_/edit': typeof AuthenticatedContractsIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/contracts/'
     | '/leads/'
     | '/proposals/'
+    | '/contracts/$id/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/contracts'
     | '/leads'
     | '/proposals'
+    | '/contracts/$id/edit'
   id:
     | '__root__'
     | '/'
@@ -242,6 +254,7 @@ export interface FileRouteTypes {
     | '/_authenticated/contracts/'
     | '/_authenticated/leads/'
     | '/_authenticated/proposals/'
+    | '/_authenticated/contracts/$id_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -379,6 +392,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContractsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/contracts/$id_/edit': {
+      id: '/_authenticated/contracts/$id_/edit'
+      path: '/contracts/$id/edit'
+      fullPath: '/contracts/$id/edit'
+      preLoaderRoute: typeof AuthenticatedContractsIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -397,6 +417,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedContractsIndexRoute: typeof AuthenticatedContractsIndexRoute
   AuthenticatedLeadsIndexRoute: typeof AuthenticatedLeadsIndexRoute
   AuthenticatedProposalsIndexRoute: typeof AuthenticatedProposalsIndexRoute
+  AuthenticatedContractsIdEditRoute: typeof AuthenticatedContractsIdEditRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -414,6 +435,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedContractsIndexRoute: AuthenticatedContractsIndexRoute,
   AuthenticatedLeadsIndexRoute: AuthenticatedLeadsIndexRoute,
   AuthenticatedProposalsIndexRoute: AuthenticatedProposalsIndexRoute,
+  AuthenticatedContractsIdEditRoute: AuthenticatedContractsIdEditRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
