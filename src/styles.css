@@ -168,7 +168,7 @@
 @utility doc-sheet {
   background: var(--paper);
   color: var(--paper-ink);
-  border-radius: 1.5rem;
+  border-radius: 0;
   box-shadow: var(--shadow-card);
 }
 

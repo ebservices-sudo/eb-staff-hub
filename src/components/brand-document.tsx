@@ -20,10 +20,11 @@ export function BrandDocument({ doc }: { doc: DocData }) {
             {t("doc.tagline")}
           </p>
         </div>
-        <div className="rounded-xl brand-gradient px-5 py-3 text-right shrink-0">
-          <div className="text-sm font-bold leading-tight text-white">EB<br />Services</div>
-          <div className="text-[8px] tracking-[0.18em] text-white/80 mt-1">AI-POWERED SOLUTIONS</div>
-        </div>
+        <img
+          src="/eb-services-logo.png"
+          alt="EB Services"
+          className="h-auto w-44 shrink-0 border border-paper-line object-contain"
+        />
       </div>
 
       <div className="mt-6 border-t border-paper-line" />
@@ -107,7 +108,7 @@ export function BrandDocument({ doc }: { doc: DocData }) {
 
       {/* Totals */}
       <div className="mt-6 flex justify-end">
-        <div className="w-full sm:w-80 rounded-xl border border-paper-line overflow-hidden">
+        <div className="w-full sm:w-80 border border-paper-line overflow-hidden">
           <Row label={t("doc.subtotal")} value={fmt(subtotal)} />
           {doc.vat_enabled && <Row label={`${t("doc.vat")} (${doc.vat_rate}%)`} value={fmt(vat)} />}
           <div className="flex items-center justify-between px-4 py-3 bg-paper-navy text-white">
@@ -168,7 +169,7 @@ function GroupRows({
           <td className="px-3 py-3 font-medium text-paper-ink">{item.description}</td>
           <td className="px-3 py-3">
             {item.plan_label ? (
-              <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}`}>
+              <span className={`inline-flex rounded-none px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}">
                 {item.plan_label}
               </span>
             ) : (
@@ -201,7 +202,7 @@ function Meta({ label, value }: { label: string; value: string }) {
 
 function Party({ heading, lines }: { heading: string; lines: string[] }) {
   return (
-    <div className="rounded-xl border border-paper-line bg-paper-soft p-4">
+    <div className="border-l-2 border-paper-navy bg-paper-soft px-4 py-4">
       <div className="text-[10px] uppercase tracking-[0.18em] text-paper-muted">{heading}</div>
       <div className="mt-2 space-y-0.5 text-sm text-paper-ink">
         {lines.map((l, i) => (
