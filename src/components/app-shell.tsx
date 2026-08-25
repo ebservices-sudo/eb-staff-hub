@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Users, Kanban, FileText, LogOut, Menu, X, GitBranch, BellRing, CalendarDays, UsersRound } from "lucide-react";
+import { LayoutDashboard, Users, Kanban, FileText, LogOut, Menu, X, GitBranch, BellRing, CalendarDays, UsersRound, FileSignature } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT, type Lang } from "@/lib/i18n";
@@ -19,6 +19,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     { to: "/calendar", label: t("nav.calendar"), icon: CalendarDays },
     { to: "/deals", label: t("nav.deals"), icon: Kanban },
     { to: "/proposals", label: t("nav.proposals"), icon: FileText },
+    { to: "/contracts", label: t("nav.contracts"), icon: FileSignature },
     { to: "/team", label: t("nav.team"), icon: UsersRound },
   ] as const;
 
