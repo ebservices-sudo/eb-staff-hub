@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, FileText } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/proposals/")({
@@ -12,6 +13,7 @@ export const Route = createFileRoute("/_authenticated/proposals/")({
 
 function ProposalsListPage() {
   const { t } = useT();
+  const queryClient = useQueryClient();
   const { data: proposals = [] } = useQuery({
     queryKey: ["proposals"],
     queryFn: async () => {
@@ -31,6 +33,14 @@ function ProposalsListPage() {
     accepted: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
     rejected: "bg-destructive/20 text-destructive border-destructive/30",
   };
+
+  const updateStatus = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: ProposalStatus }) => {
+      const { error } = await supabase.from("proposals").update({ status }).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["proposals"] }),
+  });
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
@@ -61,9 +71,21 @@ function ProposalsListPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <div className="font-semibold truncate group-hover:brand-text">{p.title}</div>
-                      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusColor[p.status]}`}>
-                        {t(`pstatus.${p.status}`)}
-                      </span>
+                      <div onClick={(event) => event.preventDefault()}>
+                        <Select
+                          value={p.status}
+                          onValueChange={(status) => updateStatus.mutate({ id: p.id, status: status as ProposalStatus })}
+                        >
+                          <SelectTrigger className={`h-7 w-[112px] rounded-full border px-2 text-[10px] uppercase tracking-wider ${statusColor[p.status]}`} aria-label={t("prop.status")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {PROPOSAL_STATUSES.map((status) => (
+                              <SelectItem key={status} value={status}>{t(`pstatus.${status}`)}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                     <div className="text-sm text-muted-foreground mt-0.5 truncate">{p.client}</div>
                     <div className="mt-3 flex items-center justify-between text-xs">
@@ -82,3 +104,6 @@ function ProposalsListPage() {
     </div>
   );
 }
+
+const PROPOSAL_STATUSES = ["draft", "sent", "viewed", "accepted", "rejected"] as const;
+type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
