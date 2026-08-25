@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Printer, Link2 } from "lucide-react";
+import { ArrowLeft, Printer, Link2, FileSignature } from "lucide-react";
 import { toast } from "sonner";
 import { BrandDocument } from "@/components/brand-document";
 import { shareUrl, type DocData } from "@/lib/documents";
@@ -71,6 +71,48 @@ function ProposalDetailPage() {
     onError: () => toast.error(t("toast.error")),
   });
 
+  const createContract = useMutation({
+    mutationFn: async () => {
+      const { data: user } = await supabase.auth.getUser();
+      const { data: contract, error } = await supabase
+        .from("contracts")
+        .insert({
+          client: data!.client,
+          title: `Service Agreement — ${data!.client}`,
+          intro: data!.intro || null,
+          status: "draft",
+          vat_enabled: data!.vat_enabled,
+          vat_rate: Number(data!.vat_rate),
+          created_by: user.user?.id,
+        })
+        .select()
+        .single();
+      if (error || !contract) throw error;
+
+      const items = (data!.proposal_items ?? []).map((item) => ({
+        contract_id: contract.id,
+        group_label: item.group_label,
+        plan_label: item.plan_label,
+        description: item.description,
+        includes: item.includes,
+        period: item.period,
+        quantity: Number(item.quantity),
+        unit_price: Number(item.unit_price),
+        position: item.position,
+      }));
+      if (items.length) {
+        const { error: itemsError } = await supabase.from("contract_items").insert(items);
+        if (itemsError) throw itemsError;
+      }
+      return contract.id;
+    },
+    onSuccess: (contractId) => {
+      toast.success(t("contract.created_from_proposal"));
+      navigate({ to: "/contracts/$id/edit", params: { id: contractId } });
+    },
+    onError: () => toast.error(t("toast.error")),
+  });
+
   if (!data) return <div className="text-muted-foreground">{t("common.loading")}</div>;
 
   const doc: DocData = {
@@ -129,6 +171,13 @@ function ProposalDetailPage() {
           </Select>
           <Button variant="outline" onClick={copyLink}>
             <Link2 className="h-4 w-4 mr-1" /> {t("share.copy")}
+          </Button>
+          <Button
+            variant="outline"
+            disabled={createContract.isPending}
+            onClick={() => createContract.mutate()}
+          >
+            <FileSignature className="h-4 w-4 mr-1" /> {t("contract.create_from_proposal")}
           </Button>
           <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
             <Printer className="h-4 w-4 mr-1" /> {t("prop.print")}
