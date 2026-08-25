@@ -61,22 +61,31 @@ export function BrandDocument({ doc }: { doc: DocData }) {
         />
       </div>
 
-      {/* Title & intro */}
-      <h2 className="mt-10 text-2xl font-semibold tracking-tight text-paper-ink">{doc.title}</h2>
-      {doc.intro && <p className="mt-3 text-sm leading-relaxed text-paper-muted whitespace-pre-wrap">{doc.intro}</p>}
+      <div className="mt-10 grid gap-8 sm:grid-cols-[0.8fr_1.2fr] sm:items-start">
+        <section className="sm:border-r sm:border-paper-line sm:pr-8">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-paper-muted">
+            {doc.kind === "contract" ? t("doc.contract_no") : t("doc.proposal_no")}
+          </div>
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-paper-ink">{doc.title}</h2>
+          <p className="mt-2 text-sm font-semibold text-paper-ink">{doc.client}</p>
+          {doc.intro && <p className="mt-5 text-sm leading-relaxed text-paper-muted whitespace-pre-wrap">{doc.intro}</p>}
+          <div className="mt-7 border-t border-paper-line pt-4 text-[10px] uppercase tracking-[0.25em] text-paper-muted">
+            {doc.kind === "contract" ? t("doc.terms") : t("doc.services_table")}
+          </div>
+        </section>
 
-      {/* Pricing table */}
-      <div className="mt-8 text-[11px] uppercase tracking-[0.18em] text-paper-muted">{t("doc.services_table")}</div>
-      <div className="mt-3 overflow-hidden rounded-xl border border-paper-line">
-        <table className="w-full text-sm">
+        <section>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-paper-muted">{t("doc.services_table")}</div>
+          <div className="mt-3 overflow-hidden border border-paper-line">
+        <table className="w-full text-[11px]">
           <thead>
             <tr className="bg-paper-navy text-white text-[10px] uppercase tracking-[0.16em]">
-              <th className="text-left px-4 py-3 font-medium">{t("prop.description")}</th>
-              <th className="text-left px-4 py-3 font-medium w-32">{t("doc.plan")}</th>
-              <th className="text-right px-4 py-3 font-medium w-16">{t("prop.qty")}</th>
-              <th className="text-right px-4 py-3 font-medium w-28">{t("prop.unit_price")}</th>
-              <th className="text-left px-4 py-3 font-medium w-48">{t("doc.includes")}</th>
-              <th className="text-right px-4 py-3 font-medium w-28">{t("prop.line_total")}</th>
+              <th className="text-left px-3 py-3 font-medium">{t("prop.description")}</th>
+              <th className="text-left px-3 py-3 font-medium w-24">{t("doc.plan")}</th>
+              <th className="text-right px-3 py-3 font-medium w-12">{t("prop.qty")}</th>
+              <th className="text-right px-3 py-3 font-medium w-24">{t("prop.unit_price")}</th>
+              <th className="text-left px-3 py-3 font-medium w-32">{t("doc.includes")}</th>
+              <th className="text-right px-3 py-3 font-medium w-24">{t("prop.line_total")}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,6 +101,8 @@ export function BrandDocument({ doc }: { doc: DocData }) {
             )}
           </tbody>
         </table>
+          </div>
+        </section>
       </div>
 
       {/* Totals */}
@@ -147,15 +158,15 @@ function GroupRows({
     <>
       {group.label && (
         <tr>
-          <td colSpan={6} className="bg-paper-navy/90 px-4 py-2 text-[10px] uppercase tracking-[0.2em] text-white">
+          <td colSpan={6} className="bg-paper-navy px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
             {group.label}
           </td>
         </tr>
       )}
       {group.items.map((item, ii) => (
-        <tr key={item.id ?? `${gi}-${ii}`} className="border-t border-paper-line">
-          <td className="px-4 py-3 text-paper-ink">{item.description}</td>
-          <td className="px-4 py-3">
+        <tr key={item.id ?? `${gi}-${ii}`} className="border-t border-paper-line even:bg-paper-soft">
+          <td className="px-3 py-3 font-medium text-paper-ink">{item.description}</td>
+          <td className="px-3 py-3">
             {item.plan_label ? (
               <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}`}>
                 {item.plan_label}
@@ -164,8 +175,8 @@ function GroupRows({
               <span className="text-paper-muted">—</span>
             )}
           </td>
-          <td className="px-4 py-3 text-right text-paper-ink">{Number(item.quantity)}</td>
-          <td className="px-4 py-3 text-right text-paper-ink">
+          <td className="px-3 py-3 text-right text-paper-ink">{Number(item.quantity)}</td>
+          <td className="px-3 py-3 text-right font-semibold text-paper-ink whitespace-nowrap">
             {fmt(Number(item.unit_price))}
             {item.period ? <span className="text-paper-muted"> / {item.period}</span> : null}
           </td>
