@@ -169,7 +169,7 @@ function GroupRows({
           <td className="px-3 py-3 font-medium text-paper-ink">{item.description}</td>
           <td className="px-3 py-3">
             {item.plan_label ? (
-              <span className={`inline-flex rounded-none px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}">
+              <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}`}>
                 {item.plan_label}
               </span>
             ) : (
