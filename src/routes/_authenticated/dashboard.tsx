@@ -179,7 +179,7 @@ function Stat({ label, value, to, danger }: { label: string; value: number; to: 
   return (
     <Link to={to} className="px-4 py-3 hover:bg-muted/50">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", danger && "text-red-600")}>{value}</div>
+      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", danger && "text-red-400")}>{value}</div>
     </Link>
   );
 }

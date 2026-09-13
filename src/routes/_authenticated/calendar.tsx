@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authenticated/calendar")({
 type TaskRow = Task & { leads: { id: string; name: string } | null };
 
 const kindColor: Record<string, string> = {
-  meeting: "bg-violet-500/20 text-violet-700 border-violet-500/30",
+  meeting: "bg-violet-500/20 text-violet-400 border-violet-500/30",
   followup: "bg-primary/20 text-primary border-primary/30",
   task: "bg-muted text-foreground border-border",
 };

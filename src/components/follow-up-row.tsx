@@ -77,7 +77,7 @@ export function FollowUpRow({
         onClick={() => complete.mutate()}
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-          done ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 hover:border-emerald-600 hover:text-emerald-600",
+          done ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 hover:border-emerald-600 hover:text-emerald-400",
         )}
       >
         <Check className={cn("h-3 w-3", !done && "opacity-0 hover:opacity-100")} />
@@ -103,8 +103,8 @@ export function FollowUpRow({
         </div>
       </div>
 
-      <div className={cn("text-sm tabular-nums", bucket === "overdue" ? "font-medium text-red-600" : "text-muted-foreground")}>
-        {bucket === "overdue" && <span className="mr-1.5 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">{t("fu.overdue_badge")}</span>}
+      <div className={cn("text-sm tabular-nums", bucket === "overdue" ? "font-medium text-red-400" : "text-muted-foreground")}>
+        {bucket === "overdue" && <span className="mr-1.5 rounded bg-red-500/10 px-1.5 py-0.5 text-xs text-red-400">{t("fu.overdue_badge")}</span>}
         {dueLabel}
       </div>
 

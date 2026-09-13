@@ -87,7 +87,7 @@ function TeamPage() {
                   <td className="px-4 py-3">{r.meetings}</td>
                   <td className="px-4 py-3">{r.proposals}</td>
                   <td className="px-4 py-3">{r.won}</td>
-                  <td className="px-4 py-3 text-emerald-700">{fmtCurrency(r.revenue, lang)}</td>
+                  <td className="px-4 py-3 text-emerald-400">{fmtCurrency(r.revenue, lang)}</td>
                 </tr>
               ))}
             </tbody>

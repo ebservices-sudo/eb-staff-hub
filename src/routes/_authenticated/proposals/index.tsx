@@ -30,7 +30,7 @@ function ProposalsListPage() {
     draft: "bg-muted/60 text-muted-foreground border-border",
     sent: "bg-primary/20 text-primary border-primary/30",
     viewed: "bg-accent/20 text-accent border-accent/30",
-    accepted: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30",
+    accepted: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
     rejected: "bg-destructive/20 text-destructive border-destructive/30",
   };
 

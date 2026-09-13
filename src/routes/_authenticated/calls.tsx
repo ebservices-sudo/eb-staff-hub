@@ -152,11 +152,11 @@ function CallsPage() {
 }
 
 const resultColor: Record<string, string> = {
-  connected: "bg-emerald-50 text-emerald-700",
-  callback: "bg-blue-50 text-blue-700",
+  connected: "bg-emerald-500/10 text-emerald-400",
+  callback: "bg-blue-500/10 text-blue-400",
   no_answer: "bg-muted text-muted-foreground",
   busy: "bg-muted text-muted-foreground",
   voicemail: "bg-muted text-muted-foreground",
-  not_interested: "bg-red-50 text-red-700",
-  wrong_number: "bg-red-50 text-red-700",
+  not_interested: "bg-red-500/10 text-red-400",
+  wrong_number: "bg-red-500/10 text-red-400",
 };

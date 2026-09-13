@@ -255,12 +255,12 @@ function LeadsPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5">
                       {l.next_action_at ? (
-                        <div className={cn(bucket === "overdue" && "font-medium text-red-600")}>
+                        <div className={cn(bucket === "overdue" && "font-medium text-red-400")}>
                           {fmtDateTime(l.next_action_at)}
                           {l.next_action && <div className="max-w-[180px] truncate text-xs text-muted-foreground">{l.next_action}</div>}
                         </div>
                       ) : openStage ? (
-                        <span className="text-xs text-amber-700">{t("leads.no_followup")}</span>
+                        <span className="text-xs text-amber-400">{t("leads.no_followup")}</span>
                       ) : "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{fmtDate(l.last_contacted_at)}</td>

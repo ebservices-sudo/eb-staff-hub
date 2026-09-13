@@ -54,49 +54,50 @@
 
 :root {
   --radius: 0.5rem;
+  color-scheme: dark;
 
-  /* EB Services — light, professional theme. Navy sidebar matches the logo. */
-  --background: #f5f6f8;
-  --foreground: #111827;
-  --surface: #ffffff;
-  --surface-2: #f1f3f6;
+  /* EB Services — flat dark theme, navy tones taken from the logo. */
+  --background: #0b0d18;
+  --foreground: #e6e8ef;
+  --surface: #121527;
+  --surface-2: #181c31;
 
-  --card: #ffffff;
-  --card-foreground: #111827;
-  --popover: #ffffff;
-  --popover-foreground: #111827;
+  --card: #121527;
+  --card-foreground: #e6e8ef;
+  --popover: #161a2e;
+  --popover-foreground: #e6e8ef;
 
-  --brand: #1a56b0;
-  --brand-glow: #1a56b0;
+  --brand: #3d72d9;
+  --brand-glow: #3d72d9;
 
-  --primary: #1a56b0;
+  --primary: #3d72d9;
   --primary-foreground: #ffffff;
-  --secondary: #eef1f5;
-  --secondary-foreground: #111827;
-  --muted: #f1f3f6;
-  --muted-foreground: #5f6b7a;
-  --accent: #eef2f8;
-  --accent-foreground: #111827;
-  --destructive: #dc2626;
+  --secondary: #1b1f35;
+  --secondary-foreground: #e6e8ef;
+  --muted: #1b1f35;
+  --muted-foreground: #8e96ac;
+  --accent: #20253f;
+  --accent-foreground: #e6e8ef;
+  --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #e3e6eb;
-  --input: #d5d9e0;
-  --ring: #1a56b0;
+  --border: #252a42;
+  --input: #2e3452;
+  --ring: #3d72d9;
 
-  --chart-1: #1a56b0;
-  --chart-2: #4169a9;
-  --chart-3: #0f9f6e;
-  --chart-4: #7c3aed;
-  --chart-5: #d97706;
+  --chart-1: #3d72d9;
+  --chart-2: #6b8fd1;
+  --chart-3: #10b981;
+  --chart-4: #a78bfa;
+  --chart-5: #f59e0b;
 
-  --sidebar: #0c0b27;
-  --sidebar-foreground: #c9cde6;
+  --sidebar: #080915;
+  --sidebar-foreground: #aab1c8;
   --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #0c0b27;
-  --sidebar-accent: #1b1a45;
+  --sidebar-primary-foreground: #080915;
+  --sidebar-accent: #181b31;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f1e4a;
-  --sidebar-ring: #4169a9;
+  --sidebar-border: #1a1d33;
+  --sidebar-ring: #3d72d9;
 }
 
 @layer base {

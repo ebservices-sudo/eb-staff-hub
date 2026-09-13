@@ -125,11 +125,11 @@ function LeadDetail() {
         id: `task-${task.id}`, at: task.created_at, type: "followup",
         node: (
           <Entry
-            icon={task.status === "done" ? <CheckCircle2 className="text-emerald-600" /> : <CalendarPlus />}
+            icon={task.status === "done" ? <CheckCircle2 className="text-emerald-400" /> : <CalendarPlus />}
             title={<>{t("hist.followup")} · <span className="font-normal">{task.title}</span></>}
             meta={`${fmtDateTime(task.created_at)} · ${who(task.created_by)}`}
           >
-            <p className={cn(overdue ? "text-red-600" : "text-muted-foreground")}>
+            <p className={cn(overdue ? "text-red-400" : "text-muted-foreground")}>
               {t("task.due")}: {fmtDateTime(task.due_at)} ·{" "}
               {task.status === "done"
                 ? `${t("fu.status.done")} ${fmtDateTime(task.completed_at)}`
@@ -230,7 +230,7 @@ function LeadDetail() {
             </div>
             <div className="rounded-lg border bg-card">
               {openTasks.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-amber-700">{t("biz.no_followup")}</p>
+                <p className="px-4 py-3 text-sm text-amber-400">{t("biz.no_followup")}</p>
               ) : (
                 <ul className="divide-y">
                   {openTasks.map((task) => <FollowUpRow key={task.id} task={task} profiles={profiles} />)}

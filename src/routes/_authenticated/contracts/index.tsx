@@ -23,9 +23,9 @@ export const Route = createFileRoute("/_authenticated/contracts/")({
 const statusColor: Record<string, string> = {
   draft: "bg-muted/60 text-muted-foreground border-border",
   sent: "bg-primary/20 text-primary border-primary/30",
-  signed: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30",
+  signed: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
   declined: "bg-destructive/20 text-destructive border-destructive/30",
-  expired: "bg-amber-500/20 text-amber-700 border-amber-500/30",
+  expired: "bg-amber-500/20 text-amber-400 border-amber-500/30",
 };
 
 function ContractsListPage() {
