@@ -1,18 +1,18 @@
--- 1) Owner account: lajqi.sh.euron@gmail.com gets the admin role.
+-- 1) Owner accounts: lajqi.sh.euron@gmail.com and eliassinani793@gmail.com get the admin role.
 INSERT INTO public.user_roles (user_id, role)
 SELECT id, 'admin'::public.app_role
 FROM auth.users
-WHERE lower(email) = 'lajqi.sh.euron@gmail.com'
+WHERE lower(email) IN ('lajqi.sh.euron@gmail.com', 'eliassinani793@gmail.com')
 ON CONFLICT (user_id, role) DO NOTHING;
 
--- If the owner account is created later, make it admin automatically.
+-- If an owner account is created later, make it admin automatically.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name)
   VALUES (NEW.id, NEW.email, COALESCE(NEW.raw_user_meta_data->>'full_name', NEW.email));
   INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'staff');
-  IF lower(NEW.email) = 'lajqi.sh.euron@gmail.com' THEN
+  IF lower(NEW.email) IN ('lajqi.sh.euron@gmail.com', 'eliassinani793@gmail.com') THEN
     INSERT INTO public.user_roles (user_id, role) VALUES (NEW.id, 'admin') ON CONFLICT DO NOTHING;
   END IF;
   RETURN NEW;
