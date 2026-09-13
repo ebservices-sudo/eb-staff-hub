@@ -23,6 +23,7 @@ export interface DocData {
   client_tax_id?: string | null;
   intro?: string | null;
   terms?: string | null;
+  plan?: string | null;
   status: string;
   vat_rate: number;
   vat_enabled: boolean;
