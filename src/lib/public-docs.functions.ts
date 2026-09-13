@@ -32,6 +32,7 @@ export const getPublicDoc = createServerFn({ method: "GET" })
         client_tax_id: row.client_tax_id,
         intro: row.intro,
         terms: row.terms,
+        plan: row.plan,
         status: row.status,
         vat_rate: Number(row.vat_rate),
         vat_enabled: row.vat_enabled,
