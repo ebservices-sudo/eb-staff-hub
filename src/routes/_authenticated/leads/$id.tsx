@@ -24,8 +24,8 @@ import {
 export const Route = createFileRoute("/_authenticated/leads/$id")({
   head: () => ({
     meta: [
-      { title: "Business — EB Services CRM" },
-      { name: "description", content: "Business profile with calls, follow-ups and full interaction history." },
+      { title: "Lead — EB Services CRM" },
+      { name: "description", content: "Lead profile with calls, follow-ups and full interaction history." },
     ],
   }),
   component: LeadDetail,

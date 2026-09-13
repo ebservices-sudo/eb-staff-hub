@@ -45,6 +45,11 @@ function DashboardPage() {
     queryFn: async () =>
       ((await supabase.from("calls").select("*, leads(id,name)").gte("occurred_at", startOfDay().toISOString()).order("occurred_at", { ascending: false })).data ?? []) as CallRow[],
   });
+  const { data: leadsToday = [] } = useQuery({
+    queryKey: ["leads", "today"],
+    queryFn: async () =>
+      (await supabase.from("leads").select("id,created_by").gte("created_at", startOfDay().toISOString())).data ?? [],
+  });
   const { data: profiles = [] } = useQuery({ queryKey: ["profiles"], queryFn: fetchProfiles });
 
   const view = useMemo(() => {
@@ -59,6 +64,16 @@ function DashboardPage() {
     };
   }, [tasks, calls, isOwner, uid]);
 
+  const myCalls = calls.filter((c) => c.created_by === uid).length;
+  const myLeads = leadsToday.filter((l) => l.created_by === uid).length;
+  const teamToday = profiles
+    .map((p) => ({
+      id: p.id,
+      name: p.full_name || p.email,
+      calls: calls.filter((c) => c.created_by === p.id).length,
+      leads: leadsToday.filter((l) => l.created_by === p.id).length,
+    }))
+    .sort((a, b) => b.calls - a.calls || b.leads - a.leads);
   const active = leads.filter((l) => OPEN_STAGES.includes(l.stage as LeadStage));
   const maxStage = Math.max(1, ...LEAD_STAGES.map((s) => leads.filter((l) => l.stage === s).length));
   const contactNow = [...view.overdue, ...view.today];
@@ -77,11 +92,12 @@ function DashboardPage() {
       </div>
       <LeadFormDialog open={newOpen} onOpenChange={setNewOpen} />
 
-      <div className="grid grid-cols-2 divide-x divide-y rounded-lg border bg-card sm:grid-cols-5 sm:divide-y-0">
+      <div className="grid grid-cols-2 divide-x divide-y rounded-lg border bg-card sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
+        <Stat label={t("dash.my_calls")} value={myCalls} to="/calls" />
+        <Stat label={t("dash.my_leads")} value={myLeads} to="/leads" />
         <Stat label={t("dash.due_today")} value={view.today.length} to="/followups" />
         <Stat label={t("dash.overdue_fu")} value={view.overdue.length} to="/followups" danger={view.overdue.length > 0} />
         <Stat label={t("dash.upcoming7")} value={view.upcoming.length} to="/followups" />
-        <Stat label={t("dash.calls_today")} value={view.calls.length} to="/calls" />
         <Stat label={t("dash.active")} value={active.length} to="/leads" />
       </div>
 
@@ -122,6 +138,30 @@ function DashboardPage() {
         </section>
 
         <aside className="space-y-6">
+          {isOwner && teamToday.length > 0 && (
+            <div>
+              <h2 className="mb-2 font-semibold">{t("dash.team_today")}</h2>
+              <table className="w-full rounded-lg border bg-card text-sm">
+                <thead className="border-b text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-medium">{t("calls.by")}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t("dash.col_calls")}</th>
+                    <th className="px-3 py-2 text-right font-medium">{t("dash.col_leads")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {teamToday.map((r) => (
+                    <tr key={r.id}>
+                      <td className="max-w-[150px] truncate px-3 py-2">{r.name}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.calls}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{r.leads}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           <div>
             <h2 className="mb-2 font-semibold">{t("dash.by_status")}</h2>
             <ul className="space-y-1 rounded-lg border bg-card p-3 text-sm">
