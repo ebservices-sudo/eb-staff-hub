@@ -65,14 +65,17 @@ export function BrandDocument({ doc }: { doc: DocData }) {
       <div className="mt-10 grid gap-8 sm:grid-cols-[0.8fr_1.2fr] sm:items-start">
         <section className="sm:border-r sm:border-paper-line sm:pr-8">
           <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-paper-muted">
-            {doc.kind === "contract" ? t("doc.contract_no") : t("doc.proposal_no")}
+            {doc.kind === "contract" ? t("contract.title") : t("prop.title")}
           </div>
           <h2 className="mt-3 text-2xl font-bold tracking-tight text-paper-ink">{doc.title}</h2>
           <p className="mt-2 text-sm font-semibold text-paper-ink">{doc.client}</p>
           {doc.intro && <p className="mt-5 text-sm leading-relaxed text-paper-muted whitespace-pre-wrap">{doc.intro}</p>}
-          <div className="mt-7 border-t border-paper-line pt-4 text-[10px] uppercase tracking-[0.25em] text-paper-muted">
-            {doc.kind === "contract" ? t("doc.terms") : t("doc.services_table")}
-          </div>
+          {doc.plan && (
+            <div className="mt-6 border-t border-paper-line pt-4">
+              <div className="text-[10px] uppercase tracking-[0.25em] text-paper-muted">{t("contract.plan")}</div>
+              <div className="mt-1 text-sm font-semibold text-paper-ink">{doc.plan}</div>
+            </div>
+          )}
         </section>
 
         <section>
