@@ -160,7 +160,7 @@ function ProposalDetailPage() {
         </button>
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={data.status} onValueChange={(v) => updStatus.mutate(v as ProposalStatus)}>
-            <SelectTrigger className="h-9 w-[170px] bg-white/5 border-white/10 rounded-full text-xs" aria-label={t("pstatus.label")}>
+            <SelectTrigger className="h-9 w-[170px] bg-muted/60 border-border rounded-full text-xs" aria-label={t("pstatus.label")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -179,7 +179,7 @@ function ProposalDetailPage() {
           >
             <FileSignature className="h-4 w-4 mr-1" /> {t("contract.create_from_proposal")}
           </Button>
-          <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
+          <Button onClick={() => window.print()} className="">
             <Printer className="h-4 w-4 mr-1" /> {t("prop.print")}
           </Button>
         </div>

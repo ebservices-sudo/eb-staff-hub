@@ -1,116 +1,129 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
+import { useRole } from "@/lib/use-role";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-import { CheckCircle2, Plus, AlertTriangle, CalendarClock, Clock } from "lucide-react";
 import { TaskDialog } from "@/components/task-dialog";
-import {
-  dueBucket, fetchProfiles, fmtDateTime, logActivity, priorityColor, profileName, type Task,
-} from "@/lib/crm";
+import { FOLLOW_UP_SELECT, FollowUpRow, type FollowUpTask } from "@/components/follow-up-row";
+import { cn } from "@/lib/utils";
+import { dueBucket, fetchProfiles } from "@/lib/crm";
 
 export const Route = createFileRoute("/_authenticated/followups")({
   head: () => ({
     meta: [
       { title: "Follow-ups — EB Services CRM" },
-      { name: "description", content: "Overdue, due today and upcoming follow-ups, tasks and meetings." },
+      { name: "description", content: "Overdue, today, upcoming and completed follow-ups." },
     ],
   }),
   component: FollowUpsPage,
 });
 
-type TaskRow = Task & { leads: { id: string; name: string } | null };
+type Tab = "overdue" | "today" | "upcoming" | "done";
+type Scope = "mine" | "all";
 
 function FollowUpsPage() {
   const { t } = useT();
-  const qc = useQueryClient();
+  const { uid, isOwner } = useRole();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [scope, setScope] = useState<Scope | null>(null);
+  const activeScope: Scope = scope ?? (isOwner ? "all" : "mine");
 
-  const { data: tasks = [] } = useQuery({
-    queryKey: ["tasks"],
+  const { data: openTasks = [], isLoading } = useQuery({
+    queryKey: ["tasks", "open"],
     queryFn: async () =>
-      ((await supabase.from("tasks").select("*, leads(id,name)").eq("status", "open").order("due_at", { ascending: true })).data ?? []) as TaskRow[],
+      ((await supabase.from("tasks").select(FOLLOW_UP_SELECT).eq("status", "open").order("due_at", { ascending: true, nullsFirst: false })).data ?? []) as FollowUpTask[],
+  });
+  const { data: doneTasks = [] } = useQuery({
+    queryKey: ["tasks", "done"],
+    queryFn: async () =>
+      ((await supabase.from("tasks").select(FOLLOW_UP_SELECT).eq("status", "done").order("completed_at", { ascending: false }).limit(100)).data ?? []) as FollowUpTask[],
   });
   const { data: profiles = [] } = useQuery({ queryKey: ["profiles"], queryFn: fetchProfiles });
 
   const groups = useMemo(() => {
-    const g: Record<string, TaskRow[]> = { overdue: [], today: [], upcoming: [], none: [] };
-    tasks.forEach((task) => g[dueBucket(task.due_at)].push(task));
+    const mine = (x: FollowUpTask) => activeScope === "all" || x.assigned_to === uid || (!x.assigned_to && x.created_by === uid);
+    const g: Record<Tab, FollowUpTask[]> = { overdue: [], today: [], upcoming: [], done: doneTasks.filter(mine) };
+    openTasks.filter(mine).forEach((x) => {
+      const b = dueBucket(x.due_at);
+      g[b === "none" ? "upcoming" : b].push(x);
+    });
     return g;
-  }, [tasks]);
+  }, [openTasks, doneTasks, activeScope, uid]);
 
-  const complete = useMutation({
-    mutationFn: async (task: TaskRow) => {
-      const { error } = await supabase.from("tasks")
-        .update({ status: "done", completed_at: new Date().toISOString() }).eq("id", task.id);
-      if (error) throw error;
-      if (task.lead_id) {
-        await logActivity({ leadId: task.lead_id, kind: "task", action: "completed", description: `${t("task.done")}: ${task.title}` });
-      }
-    },
-    onSuccess: () => { qc.invalidateQueries(); toast.success(t("toast.saved")); },
-  });
-
-  const sections = [
-    { key: "overdue", label: t("fu.overdue"), icon: <AlertTriangle className="h-4 w-4 text-rose-300" />, ring: "border-rose-500/30" },
-    { key: "today", label: t("fu.today"), icon: <CalendarClock className="h-4 w-4 text-primary" />, ring: "border-primary/30" },
-    { key: "upcoming", label: t("fu.upcoming"), icon: <Clock className="h-4 w-4 text-accent" />, ring: "border-white/10" },
-    { key: "none", label: t("common.none"), icon: <Clock className="h-4 w-4 text-muted-foreground" />, ring: "border-white/10" },
-  ] as const;
+  const activeTab: Tab = tab ?? (groups.overdue.length ? "overdue" : "today");
+  const tabs: Tab[] = ["overdue", "today", "upcoming", "done"];
+  const items = groups[activeTab];
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("fu.title")}</h1>
-        <Button className="brand-gradient text-white border-0" onClick={() => setOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> {t("task.new")}
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">{t("fu.title")}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t("fu.summary").replace("{today}", String(groups.today.length)).replace("{overdue}", String(groups.overdue.length))}
+          </p>
+        </div>
+        <Button onClick={() => setOpen(true)}>
+          <Plus /> {t("fu.new")}
         </Button>
       </div>
-      <TaskDialog open={open} onOpenChange={setOpen} />
+      <TaskDialog open={open} onOpenChange={setOpen} defaultKind="followup" />
 
-      {sections.map((s) => {
-        const items = groups[s.key];
-        if (s.key === "none" && items.length === 0) return null;
-        return (
-          <div key={s.key} className={`glass-card p-5 border ${s.ring}`}>
-            <div className="flex items-center gap-2 mb-3">
-              {s.icon}
-              <h2 className="font-semibold">{s.label}</h2>
-              <span className="text-xs text-muted-foreground">({items.length})</span>
-            </div>
-            {items.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("fu.none")}</p>
-            ) : (
-              <ul className="divide-y divide-white/5">
-                {items.map((task) => (
-                  <li key={task.id} className="py-3 flex items-center gap-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${priorityColor[task.priority]}`}>
-                      {t(`tkind.${task.kind}`)}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm truncate">{task.title}</div>
-                      <div className="text-xs text-muted-foreground truncate">
-                        {fmtDateTime(task.due_at)} · {profileName(profiles, task.assigned_to)}
-                        {task.leads ? " · " : ""}
-                        {task.leads && (
-                          <Link to="/leads/$id" params={{ id: task.leads.id }} className="hover:text-primary">
-                            {task.leads.name}
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                    <button className="text-muted-foreground hover:text-emerald-300" onClick={() => complete.mutate(task)}>
-                      <CheckCircle2 className="h-5 w-5" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        );
-      })}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b">
+        <div className="flex gap-1">
+          {tabs.map((k) => (
+            <button
+              key={k}
+              onClick={() => setTab(k)}
+              className={cn(
+                "-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm",
+                activeTab === k ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t(`fu.tab.${k}`)}
+              {k !== "done" && (
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 text-xs tabular-nums",
+                    k === "overdue" && groups.overdue.length ? "bg-red-600 text-white" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {groups[k].length}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="mb-2 flex rounded-md border p-0.5 text-sm">
+          {(["mine", "all"] as const).map((s) => (
+            <button
+              key={s}
+              onClick={() => setScope(s)}
+              className={cn("rounded px-3 py-1", activeScope === s ? "bg-muted font-medium" : "text-muted-foreground")}
+            >
+              {t(`fu.scope.${s}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-lg border bg-card">
+        {isLoading ? (
+          <p className="p-6 text-sm text-muted-foreground">{t("common.loading")}</p>
+        ) : items.length === 0 ? (
+          <p className="p-6 text-sm text-muted-foreground">{t(`fu.empty.${activeTab}`)}</p>
+        ) : (
+          <ul className="divide-y">
+            {items.map((task) => (
+              <FollowUpRow key={task.id} task={task} profiles={profiles} showAssignee={activeScope === "all"} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

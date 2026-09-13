@@ -21,11 +21,11 @@ export const Route = createFileRoute("/_authenticated/contracts/")({
 });
 
 const statusColor: Record<string, string> = {
-  draft: "bg-white/5 text-muted-foreground border-white/10",
+  draft: "bg-muted/60 text-muted-foreground border-border",
   sent: "bg-primary/20 text-primary border-primary/30",
-  signed: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  signed: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30",
   declined: "bg-destructive/20 text-destructive border-destructive/30",
-  expired: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+  expired: "bg-amber-500/20 text-amber-700 border-amber-500/30",
 };
 
 function ContractsListPage() {
@@ -45,9 +45,9 @@ function ContractsListPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("contract.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("contract.title")}</h1>
         <Link to="/contracts/new">
-          <Button className="brand-gradient text-white border-0 hover:opacity-90">
+          <Button className="">
             <Plus className="h-4 w-4 mr-1" /> {t("contract.new")}
           </Button>
         </Link>
@@ -73,7 +73,7 @@ function ContractsListPage() {
                 key={c.id}
                 to="/contracts/$id"
                 params={{ id: c.id }}
-                className="glass-card p-5 hover:border-white/20 transition block"
+                className="glass-card p-5 hover:border-primary/40 transition block"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">

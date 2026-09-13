@@ -56,10 +56,10 @@ function DealsPage() {
   return (
     <div className="space-y-6 max-w-[1400px] mx-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("deals.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("deals.title")}</h1>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="brand-gradient text-white border-0 hover:opacity-90">
+            <Button className="">
               <Plus className="h-4 w-4 mr-1" /> {t("deals.new")}
             </Button>
           </DialogTrigger>
@@ -123,7 +123,7 @@ function DealCard({ deal, fmt }: { deal: Deal; fmt: (n: number) => string }) {
     <div
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/deal", deal.id)}
-      className="group rounded-2xl bg-white/5 hover:bg-white/10 border border-white/5 p-3 cursor-grab active:cursor-grabbing transition"
+      className="group rounded-lg bg-muted/60 hover:bg-muted border border-border p-3 cursor-grab active:cursor-grabbing transition"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="font-medium text-sm truncate">{deal.client}</div>
@@ -193,7 +193,7 @@ function DealDialog({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <DialogContent className="glass-card border-white/10 sm:max-w-lg">
+    <DialogContent className="glass-card border-border sm:max-w-lg">
       <DialogHeader><DialogTitle>{t("deals.new")}</DialogTitle></DialogHeader>
       <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -233,7 +233,7 @@ function DealDialog({ onClose }: { onClose: () => void }) {
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
-          <Button type="submit" disabled={create.isPending} className="brand-gradient text-white border-0">
+          <Button type="submit" disabled={create.isPending} className="">
             {t("common.save")}
           </Button>
         </DialogFooter>

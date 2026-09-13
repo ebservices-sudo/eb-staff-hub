@@ -27,10 +27,10 @@ function ProposalsListPage() {
   });
 
   const statusColor: Record<string, string> = {
-    draft: "bg-white/5 text-muted-foreground border-white/10",
+    draft: "bg-muted/60 text-muted-foreground border-border",
     sent: "bg-primary/20 text-primary border-primary/30",
     viewed: "bg-accent/20 text-accent border-accent/30",
-    accepted: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+    accepted: "bg-emerald-500/20 text-emerald-700 border-emerald-500/30",
     rejected: "bg-destructive/20 text-destructive border-destructive/30",
   };
 
@@ -45,9 +45,9 @@ function ProposalsListPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <h1 className="text-3xl font-semibold tracking-tight">{t("prop.title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("prop.title")}</h1>
         <Link to="/proposals/new">
-          <Button className="brand-gradient text-white border-0 hover:opacity-90">
+          <Button className="">
             <Plus className="h-4 w-4 mr-1" /> {t("prop.new")}
           </Button>
         </Link>
@@ -63,14 +63,14 @@ function ProposalsListPage() {
               0
             );
             return (
-              <Link key={p.id} to="/proposals/$id" params={{ id: p.id }} className="glass-card p-5 hover:brand-glow transition group">
+              <Link key={p.id} to="/proposals/$id" params={{ id: p.id }} className="glass-card p-5 hover:border-primary/40 transition group">
                 <div className="flex items-start gap-4">
-                  <div className="h-12 w-12 rounded-2xl brand-gradient flex items-center justify-center shrink-0">
+                  <div className="h-12 w-12 rounded-lg brand-gradient flex items-center justify-center shrink-0">
                     <FileText className="h-5 w-5 text-white" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold truncate group-hover:brand-text">{p.title}</div>
+                      <div className="font-semibold truncate group-hover:text-primary">{p.title}</div>
                       <div onClick={(event) => event.preventDefault()}>
                         <Select
                           value={p.status}

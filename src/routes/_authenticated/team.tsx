@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
+import { useRole } from "@/lib/use-role";
 import { fetchProfiles, fmtCurrency, type Call, type Lead, type Task } from "@/lib/crm";
 
 export const Route = createFileRoute("/_authenticated/team")({
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_authenticated/team")({
 
 function TeamPage() {
   const { t, lang } = useT();
+  const { isOwner } = useRole();
 
   const { data } = useQuery({
     queryKey: ["team-stats"],
@@ -52,13 +54,15 @@ function TeamPage() {
     };
   });
 
+  if (!isOwner) return <div className="text-muted-foreground">{t("team.owner_only")}</div>;
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("team.title")}</h1>
+      <h1 className="text-2xl font-semibold">{t("team.title")}</h1>
       <div className="glass-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-xs uppercase text-muted-foreground bg-white/5">
+            <thead className="text-xs uppercase text-muted-foreground bg-muted/60">
               <tr>
                 <th className="text-left px-4 py-3 font-medium">{t("team.title")}</th>
                 <th className="text-left px-4 py-3 font-medium">{t("team.leads")}</th>
@@ -71,7 +75,7 @@ function TeamPage() {
             </thead>
             <tbody className="divide-y divide-white/5">
               {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-white/5">
+                <tr key={r.id} className="hover:bg-muted/60">
                   <td className="px-4 py-3 font-medium flex items-center gap-2">
                     <span className="h-7 w-7 rounded-full brand-gradient flex items-center justify-center text-xs text-white">
                       {r.name.slice(0, 1).toUpperCase()}
@@ -83,7 +87,7 @@ function TeamPage() {
                   <td className="px-4 py-3">{r.meetings}</td>
                   <td className="px-4 py-3">{r.proposals}</td>
                   <td className="px-4 py-3">{r.won}</td>
-                  <td className="px-4 py-3 text-emerald-300">{fmtCurrency(r.revenue, lang)}</td>
+                  <td className="px-4 py-3 text-emerald-700">{fmtCurrency(r.revenue, lang)}</td>
                 </tr>
               ))}
             </tbody>

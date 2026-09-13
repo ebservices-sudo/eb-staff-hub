@@ -24,7 +24,7 @@ function NotFoundComponent() {
           The page you're looking for doesn't exist.
         </p>
         <div className="mt-6">
-          <Link to="/" className="inline-flex items-center justify-center rounded-2xl brand-gradient px-4 py-2 text-sm font-medium text-white">
+          <Link to="/" className="inline-flex items-center justify-center rounded-lg brand-gradient px-4 py-2 text-sm font-medium text-white">
             Go home
           </Link>
         </div>
@@ -48,11 +48,11 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => { router.invalidate(); reset(); }}
-            className="rounded-2xl brand-gradient px-4 py-2 text-sm font-medium text-white"
+            className="rounded-lg brand-gradient px-4 py-2 text-sm font-medium text-white"
           >
             Try again
           </button>
-          <a href="/" className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2 text-sm font-medium">
+          <a href="/" className="rounded-lg border border-border bg-muted/60 px-4 py-2 text-sm font-medium">
             Go home
           </a>
         </div>

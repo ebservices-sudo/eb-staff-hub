@@ -55,22 +55,22 @@ export const LOST_REASONS = [
 ];
 
 export const stageColor: Record<LeadStage, string> = {
-  new_lead: "bg-white/10 text-foreground border-white/15",
-  contacted: "bg-primary/15 text-primary border-primary/30",
-  responded: "bg-primary/20 text-primary border-primary/30",
-  interested: "bg-accent/20 text-accent border-accent/30",
-  meeting: "bg-violet-500/20 text-violet-300 border-violet-500/30",
-  proposal: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-  negotiation: "bg-orange-500/20 text-orange-300 border-orange-500/30",
-  won: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
-  lost: "bg-white/5 text-muted-foreground border-white/10",
+  new_lead: "bg-slate-100 text-slate-700 border-slate-200",
+  contacted: "bg-blue-50 text-blue-700 border-blue-200",
+  responded: "bg-sky-50 text-sky-700 border-sky-200",
+  interested: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  meeting: "bg-violet-50 text-violet-700 border-violet-200",
+  proposal: "bg-amber-50 text-amber-800 border-amber-200",
+  negotiation: "bg-orange-50 text-orange-800 border-orange-200",
+  won: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  lost: "bg-slate-50 text-slate-500 border-slate-200",
 };
 
 export const priorityColor: Record<LeadPriority, string> = {
-  low: "bg-white/5 text-muted-foreground border-white/10",
-  medium: "bg-primary/15 text-primary border-primary/25",
-  high: "bg-amber-500/20 text-amber-300 border-amber-500/30",
-  urgent: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+  low: "bg-slate-50 text-slate-600 border-slate-200",
+  medium: "bg-blue-50 text-blue-700 border-blue-200",
+  high: "bg-amber-50 text-amber-800 border-amber-200",
+  urgent: "bg-red-50 text-red-700 border-red-200",
 };
 
 export function fmtCurrency(n: number, lang = "sq") {
@@ -131,6 +131,80 @@ export function computeScore(lead: Partial<Lead>, callCount = 0): number {
   if (lead.priority === "urgent") s += 10;
   s += Math.min(callCount * 2, 10);
   return Math.max(0, Math.min(100, s));
+}
+
+/** Value for <input type="datetime-local"> in the user's local time. */
+export function toLocalInput(v?: string | Date | null) {
+  if (!v) return "";
+  const d = new Date(v);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function fromLocalInput(v: string) {
+  return v ? new Date(v).toISOString() : null;
+}
+
+export type FollowUpPreset = "today" | "tomorrow" | "in3" | "week";
+export const FOLLOW_UP_PRESETS: FollowUpPreset[] = ["today", "tomorrow", "in3", "week"];
+
+/** Local datetime-input value for a quick follow-up preset (10:00, or +2h for today). */
+export function presetDate(preset: FollowUpPreset) {
+  const d = new Date();
+  if (preset === "today") {
+    d.setHours(d.getHours() + 2, 0, 0, 0);
+    return toLocalInput(d);
+  }
+  d.setDate(d.getDate() + (preset === "tomorrow" ? 1 : preset === "in3" ? 3 : 7));
+  d.setHours(10, 0, 0, 0);
+  return toLocalInput(d);
+}
+
+export function telHref(phone?: string | null) {
+  return phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined;
+}
+
+export function whatsappHref(phone?: string | null) {
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  return digits.length >= 8 ? `https://wa.me/${digits.replace(/^0+/, "")}` : undefined;
+}
+
+/** Keeps the lead's "next action" columns in sync with its earliest open follow-up. */
+export async function syncLeadNextStep(leadId: string) {
+  const { data } = await supabase
+    .from("tasks")
+    .select("title,due_at")
+    .eq("lead_id", leadId)
+    .eq("status", "open")
+    .not("due_at", "is", null)
+    .order("due_at")
+    .limit(1);
+  const next = data?.[0];
+  await supabase
+    .from("leads")
+    .update({ next_action: next?.title ?? null, next_action_at: next?.due_at ?? null })
+    .eq("id", leadId);
+}
+
+export async function createFollowUp(input: {
+  leadId: string;
+  title: string;
+  dueAt: string;
+  notes?: string | null;
+  kind?: TaskKind;
+}) {
+  const uid = await currentUserId();
+  const { error } = await supabase.from("tasks").insert({
+    lead_id: input.leadId,
+    title: input.title,
+    description: input.notes || null,
+    kind: input.kind ?? "followup",
+    due_at: input.dueAt,
+    assigned_to: uid,
+    created_by: uid,
+  });
+  if (error) throw error;
+  await syncLeadNextStep(input.leadId);
 }
 
 export async function currentUserId() {

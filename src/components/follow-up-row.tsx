@@ -1,0 +1,140 @@
+import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CalendarClock, Check, Phone } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useT } from "@/lib/i18n";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { CallDialog } from "@/components/call-dialog";
+import { FollowUpPicker } from "@/components/follow-up-picker";
+import { cn } from "@/lib/utils";
+import {
+  dueBucket, fromLocalInput, logActivity, presetDate, profileName, syncLeadNextStep, telHref,
+  type LeadStage, type Profile, type Task,
+} from "@/lib/crm";
+
+export type FollowUpTask = Task & {
+  leads: { id: string; name: string; phone: string | null; contact_person: string | null; stage: LeadStage } | null;
+};
+
+export const FOLLOW_UP_SELECT = "*, leads(id,name,phone,contact_person,stage)";
+
+export function FollowUpRow({
+  task, profiles, showAssignee,
+}: { task: FollowUpTask; profiles: Profile[]; showAssignee?: boolean }) {
+  const { t, lang } = useT();
+  const qc = useQueryClient();
+  const [callOpen, setCallOpen] = useState(false);
+  const [resOpen, setResOpen] = useState(false);
+  const [when, setWhen] = useState("");
+  const done = task.status === "done";
+  const bucket = done ? "none" : dueBucket(task.due_at);
+  const locale = lang === "sq" ? "sq-AL" : "en-GB";
+
+  const complete = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from("tasks")
+        .update({ status: "done", completed_at: new Date().toISOString() })
+        .eq("id", task.id);
+      if (error) throw error;
+      if (task.lead_id) {
+        await logActivity({ leadId: task.lead_id, kind: "followup", action: "completed", description: task.title });
+        await syncLeadNextStep(task.lead_id);
+      }
+    },
+    onSuccess: () => { qc.invalidateQueries(); toast.success(t("fu.marked_done")); },
+    onError: () => toast.error(t("toast.error")),
+  });
+
+  const reschedule = useMutation({
+    mutationFn: async (value: string) => {
+      const due = fromLocalInput(value);
+      const { error } = await supabase.from("tasks").update({ due_at: due }).eq("id", task.id);
+      if (error) throw error;
+      if (task.lead_id) await syncLeadNextStep(task.lead_id);
+    },
+    onSuccess: () => { qc.invalidateQueries(); setResOpen(false); toast.success(t("fu.rescheduled")); },
+    onError: () => toast.error(t("toast.error")),
+  });
+
+  const time = (v: string) => new Date(v).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+  const day = (v: string) => new Date(v).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+  let dueLabel = "—";
+  if (done && task.completed_at) dueLabel = `${day(task.completed_at)}, ${time(task.completed_at)}`;
+  else if (task.due_at) dueLabel = bucket === "today" ? `${t("fu.preset.today")}, ${time(task.due_at)}` : `${day(task.due_at)}, ${time(task.due_at)}`;
+
+  const lead = task.leads;
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-muted/40">
+      <button
+        type="button"
+        title={t("task.complete")}
+        disabled={done || complete.isPending}
+        onClick={() => complete.mutate()}
+        className={cn(
+          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
+          done ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 hover:border-emerald-600 hover:text-emerald-600",
+        )}
+      >
+        <Check className={cn("h-3 w-3", !done && "opacity-0 hover:opacity-100")} />
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          {lead ? (
+            <Link to="/leads/$id" params={{ id: lead.id }} className="font-medium hover:underline">
+              {lead.name}
+            </Link>
+          ) : (
+            <span className="font-medium">{task.title}</span>
+          )}
+          {lead && <span className={cn("text-sm", done ? "text-muted-foreground line-through" : "text-foreground/80")}>{task.title}</span>}
+        </div>
+        <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+          {lead?.contact_person && <span>{lead.contact_person}</span>}
+          {lead?.phone && (
+            <a href={telHref(lead.phone)} className="hover:text-foreground">{lead.phone}</a>
+          )}
+          {showAssignee && <span>{profileName(profiles, task.assigned_to)}</span>}
+        </div>
+      </div>
+
+      <div className={cn("text-sm tabular-nums", bucket === "overdue" ? "font-medium text-red-600" : "text-muted-foreground")}>
+        {bucket === "overdue" && <span className="mr-1.5 rounded bg-red-50 px-1.5 py-0.5 text-xs text-red-700">{t("fu.overdue_badge")}</span>}
+        {dueLabel}
+      </div>
+
+      {!done && (
+        <div className="flex items-center gap-1.5">
+          {lead && (
+            <Button size="sm" variant="outline" onClick={() => setCallOpen(true)}>
+              <Phone /> {t("fu.log_call")}
+            </Button>
+          )}
+          <Popover open={resOpen} onOpenChange={(v) => { setResOpen(v); if (v) setWhen(presetDate("tomorrow")); }}>
+            <PopoverTrigger asChild>
+              <Button size="sm" variant="ghost" title={t("fu.reschedule")}>
+                <CalendarClock /> <span className="hidden sm:inline">{t("fu.reschedule")}</span>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="end" className="w-80 space-y-3">
+              <div className="text-sm font-medium">{t("fu.reschedule")}</div>
+              <FollowUpPicker value={when} onChange={setWhen} allowNone={false} />
+              <Button size="sm" className="w-full" disabled={!when || reschedule.isPending} onClick={() => reschedule.mutate(when)}>
+                {t("common.save")}
+              </Button>
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
+
+      {lead && (
+        <CallDialog leadId={lead.id} leadName={lead.name} leadStage={lead.stage} open={callOpen} onOpenChange={setCallOpen} />
+      )}
+    </li>
+  );
+}

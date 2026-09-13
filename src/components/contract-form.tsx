@@ -314,7 +314,7 @@ export function ContractForm({
         </div>
 
         {items.map((item, idx) => (
-          <div key={idx} className="rounded-2xl border border-white/10 p-4 grid gap-3 md:grid-cols-6">
+          <div key={idx} className="rounded-lg border border-border p-4 grid gap-3 md:grid-cols-6">
             <Field label={t("contract.group")} className="md:col-span-3">
               <Input value={item.group_label} onChange={(e) => setItem(idx, "group_label", e.target.value)} />
             </Field>
@@ -356,7 +356,7 @@ export function ContractForm({
           <Plus className="h-4 w-4 mr-1" /> {t("contract.add_item")}
         </Button>
 
-        <div className="pt-4 border-t border-white/10 space-y-1 text-sm">
+        <div className="pt-4 border-t border-border space-y-1 text-sm">
           <div className="flex justify-between"><span className="text-muted-foreground">{t("doc.subtotal")}</span><span>{fmt(totals.subtotal)}</span></div>
           {form.vat_enabled && (
             <div className="flex justify-between"><span className="text-muted-foreground">{t("doc.vat")} ({form.vat_rate}%)</span><span>{fmt(totals.vat)}</span></div>
@@ -368,7 +368,7 @@ export function ContractForm({
       <div className="flex justify-end gap-2">
         <Button variant="outline" onClick={() => navigate({ to: "/contracts" })}>{t("common.cancel")}</Button>
         <Button
-          className="brand-gradient text-white border-0"
+          className=""
           disabled={!form.client || !form.title || save.isPending}
           onClick={() => save.mutate()}
         >

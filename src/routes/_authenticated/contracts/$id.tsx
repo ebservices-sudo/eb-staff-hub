@@ -139,7 +139,7 @@ function ContractDetailPage() {
         </button>
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={data.status} onValueChange={(v) => updStatus.mutate(v as ContractStatus)}>
-            <SelectTrigger className="h-9 w-[160px] bg-white/5 border-white/10 rounded-full text-xs" aria-label={t("contract.status")}>
+            <SelectTrigger className="h-9 w-[160px] bg-muted/60 border-border rounded-full text-xs" aria-label={t("contract.status")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -160,7 +160,7 @@ function ContractDetailPage() {
           >
             <Trash2 className="h-4 w-4" />
           </Button>
-          <Button onClick={() => window.print()} className="brand-gradient text-white border-0">
+          <Button onClick={() => window.print()} className="">
             <Printer className="h-4 w-4 mr-1" /> {t("contract.print")}
           </Button>
         </div>

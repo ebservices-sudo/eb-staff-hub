@@ -28,7 +28,7 @@ function NewContractPage() {
       >
         <ArrowLeft className="h-4 w-4" /> {t("contract.back")}
       </button>
-      <h1 className="text-3xl font-semibold tracking-tight">{t("contract.new")}</h1>
+      <h1 className="text-2xl font-semibold">{t("contract.new")}</h1>
       <ContractForm />
     </div>
   );

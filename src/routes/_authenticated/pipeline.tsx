@@ -46,7 +46,7 @@ function PipelinePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-semibold tracking-tight">{t("pipe.title")}</h1>
+      <h1 className="text-2xl font-semibold">{t("pipe.title")}</h1>
       <div className="flex gap-4 overflow-x-auto pb-4">
         {LEAD_STAGES.map((stage) => {
           const items = leads.filter((l) => l.stage === stage);
@@ -75,7 +75,7 @@ function PipelinePage() {
                     params={{ id: l.id }}
                     draggable
                     onDragStart={() => setDragging(l.id)}
-                    className="block rounded-2xl border border-white/10 bg-white/5 p-3 hover:bg-white/10 transition cursor-grab active:cursor-grabbing"
+                    className="block rounded-lg border border-border bg-muted/60 p-3 hover:bg-muted transition cursor-grab active:cursor-grabbing"
                   >
                     <div className="text-sm font-medium truncate">{l.name}</div>
                     <div className="text-xs text-muted-foreground truncate">{l.clinic || l.industry || "—"}</div>
