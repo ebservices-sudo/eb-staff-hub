@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ function CalendarPage() {
   const { t, lang } = useT();
   const [cursor, setCursor] = useState(() => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d; });
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<TaskRow | null>(null);
 
   const start = new Date(cursor);
   const end = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
@@ -84,12 +85,12 @@ function CalendarPage() {
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>
             <ChevronRight className="h-4 w-4" />
           </button>
-          <Button className="ml-2" onClick={() => setOpen(true)}>
+          <Button className="ml-2" onClick={() => { setEditing(null); setOpen(true); }}>
             <Plus className="h-4 w-4 mr-1" /> {t("task.new")}
           </Button>
         </div>
       </div>
-      <TaskDialog open={open} onOpenChange={setOpen} defaultKind="meeting" />
+      <TaskDialog task={editing} open={open} onOpenChange={setOpen} defaultKind="meeting" />
 
       <div className="glass-card p-4">
         <div className="grid grid-cols-7 gap-2 text-xs uppercase text-muted-foreground mb-2">
@@ -106,14 +107,15 @@ function CalendarPage() {
               {day && <div className="text-xs text-muted-foreground mb-1">{day}</div>}
               <div className="space-y-1">
                 {(byDay.get(day ?? -1) ?? []).map((task) => (
-                  <Link
+                  <button
                     key={task.id}
-                    to={task.leads ? "/leads/$id" : "/followups"}
-                    params={task.leads ? { id: task.leads.id } : ({} as never)}
-                    className={`block text-[11px] px-2 py-1 rounded-lg border truncate ${kindColor[task.kind]} ${task.status === "done" ? "opacity-50 line-through" : ""}`}
+                    type="button"
+                    title={t("task.edit")}
+                    onClick={() => { setEditing(task); setOpen(true); }}
+                    className={`block w-full text-left text-[11px] px-2 py-1 rounded-lg border truncate hover:brightness-125 ${kindColor[task.kind]} ${task.status === "done" ? "opacity-50 line-through" : ""}`}
                   >
                     {new Date(task.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} {task.title}
-                  </Link>
+                  </button>
                 ))}
               </div>
             </div>

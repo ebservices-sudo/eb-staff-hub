@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { Pencil, PhoneIncoming, PhoneOutgoing } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { useRole } from "@/lib/use-role";
+import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CallDialog } from "@/components/call-dialog";
 import { cn } from "@/lib/utils";
 import { CALL_RESULTS, fetchProfiles, fmtDateTime, profileName, startOfDay, type Call } from "@/lib/crm";
 
@@ -35,6 +37,8 @@ function CallsPage() {
   const [period, setPeriod] = useState<Period>("week");
   const [result, setResult] = useState("all");
   const [person, setPerson] = useState<string | null>(null);
+  const [editing, setEditing] = useState<CallRow | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const activePerson = person ?? (isOwner ? "all" : uid ?? "all");
 
   const { data: calls = [], isLoading } = useQuery({
@@ -103,13 +107,14 @@ function CallsPage() {
               <th className="px-4 py-2.5 font-medium">{t("call.notes")}</th>
               <th className="px-4 py-2.5 font-medium">{t("call.next_action")}</th>
               <th className="px-4 py-2.5 font-medium">{t("calls.by")}</th>
+              <th className="px-2 py-2.5" />
             </tr>
           </thead>
           <tbody className="divide-y">
             {isLoading ? (
-              <tr><td colSpan={6} className="px-4 py-6 text-muted-foreground">{t("common.loading")}</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-muted-foreground">{t("common.loading")}</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-6 text-muted-foreground">{t("calls.empty")}</td></tr>
+              <tr><td colSpan={7} className="px-4 py-6 text-muted-foreground">{t("calls.empty")}</td></tr>
             ) : (
               rows.map((c) => (
                 <tr key={c.id} className="align-top hover:bg-muted/40">
@@ -141,12 +146,27 @@ function CallsPage() {
                     ) : <span className="text-muted-foreground">—</span>}
                   </td>
                   <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">{profileName(profiles, c.created_by)}</td>
+                  <td className="px-2 py-1.5">
+                    <Button size="sm" variant="ghost" title={t("call.edit")} onClick={() => { setEditing(c); setEditOpen(true); }}>
+                      <Pencil />
+                    </Button>
+                  </td>
                 </tr>
               ))
             )}
           </tbody>
         </table>
       </div>
+
+      {editing && (
+        <CallDialog
+          call={editing}
+          leadId={editing.lead_id}
+          leadName={editing.leads?.name ?? ""}
+          open={editOpen}
+          onOpenChange={setEditOpen}
+        />
+      )}
     </div>
   );
 }

@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CalendarClock, Check, Phone } from "lucide-react";
+import { CalendarClock, Check, Pencil, Phone } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CallDialog } from "@/components/call-dialog";
+import { TaskDialog } from "@/components/task-dialog";
 import { FollowUpPicker } from "@/components/follow-up-picker";
 import { cn } from "@/lib/utils";
 import {
@@ -28,6 +29,7 @@ export function FollowUpRow({
   const qc = useQueryClient();
   const [callOpen, setCallOpen] = useState(false);
   const [resOpen, setResOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [when, setWhen] = useState("");
   const done = task.status === "done";
   const bucket = done ? "none" : dueBucket(task.due_at);
@@ -131,6 +133,11 @@ export function FollowUpRow({
           </Popover>
         </div>
       )}
+
+      <Button size="sm" variant="ghost" title={t("task.edit")} onClick={() => setEditOpen(true)}>
+        <Pencil />
+      </Button>
+      <TaskDialog task={task} open={editOpen} onOpenChange={setEditOpen} />
 
       {lead && (
         <CallDialog leadId={lead.id} leadName={lead.name} leadStage={lead.stage} open={callOpen} onOpenChange={setCallOpen} />

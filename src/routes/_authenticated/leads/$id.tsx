@@ -41,6 +41,8 @@ function LeadDetail() {
   const [edit, setEdit] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   const [taskOpen, setTaskOpen] = useState(false);
+  const [callEdit, setCallEdit] = useState<Call | null>(null);
+  const [taskEdit, setTaskEdit] = useState<FollowUpTask | null>(null);
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>("all");
 
@@ -106,6 +108,8 @@ function LeadDetail() {
             icon={c.direction === "incoming" ? <PhoneIncoming /> : <PhoneOutgoing />}
             title={<>{t("hist.call")} · <span className="font-normal">{t(`cres.${c.result}`)}</span></>}
             meta={`${fmtDateTime(c.occurred_at)} · ${who(c.created_by)}${c.direction === "incoming" ? ` · ${t("call.incoming")}` : ""}`}
+            editLabel={t("call.edit")}
+            onEdit={() => { setCallEdit(c); setCallOpen(true); }}
           >
             {c.notes && <p className="whitespace-pre-wrap">{c.notes}</p>}
             {(c.next_action || c.next_follow_up_at) && (
@@ -128,6 +132,8 @@ function LeadDetail() {
             icon={task.status === "done" ? <CheckCircle2 className="text-emerald-400" /> : <CalendarPlus />}
             title={<>{t("hist.followup")} · <span className="font-normal">{task.title}</span></>}
             meta={`${fmtDateTime(task.created_at)} · ${who(task.created_by)}`}
+            editLabel={t("task.edit")}
+            onEdit={() => { setTaskEdit(task); setTaskOpen(true); }}
           >
             <p className={cn(overdue ? "text-red-400" : "text-muted-foreground")}>
               {t("task.due")}: {fmtDateTime(task.due_at)} ·{" "}
@@ -213,7 +219,7 @@ function LeadDetail() {
           <Button variant="outline" onClick={() => setEdit(true)}>
             <Pencil /> {t("common.edit")}
           </Button>
-          <Button onClick={() => setCallOpen(true)}>
+          <Button onClick={() => { setCallEdit(null); setCallOpen(true); }}>
             <Phone /> {t("call.log")}
           </Button>
         </div>
@@ -224,7 +230,7 @@ function LeadDetail() {
           <section>
             <div className="mb-2 flex items-center justify-between">
               <h2 className="font-semibold">{t("biz.open_followups")}</h2>
-              <Button size="sm" variant="outline" onClick={() => setTaskOpen(true)}>
+              <Button size="sm" variant="outline" onClick={() => { setTaskEdit(null); setTaskOpen(true); }}>
                 <CalendarPlus /> {t("biz.schedule")}
               </Button>
             </div>
@@ -310,20 +316,36 @@ function LeadDetail() {
       </div>
 
       <LeadFormDialog lead={lead} open={edit} onOpenChange={setEdit} />
-      <CallDialog leadId={lead.id} leadName={lead.name} leadStage={lead.stage} open={callOpen} onOpenChange={setCallOpen} />
-      <TaskDialog leadId={lead.id} open={taskOpen} onOpenChange={setTaskOpen} defaultKind="followup" />
+      <CallDialog
+        leadId={lead.id} leadName={lead.name} leadStage={lead.stage} call={callEdit} open={callOpen} onOpenChange={setCallOpen}
+      />
+      <TaskDialog leadId={lead.id} task={taskEdit} open={taskOpen} onOpenChange={setTaskOpen} defaultKind="followup" />
     </div>
   );
 }
 
-function Entry({ icon, title, meta, children }: { icon: ReactNode; title: ReactNode; meta: string; children?: ReactNode }) {
+function Entry({
+  icon, title, meta, editLabel, onEdit, children,
+}: { icon: ReactNode; title: ReactNode; meta: string; editLabel?: string; onEdit?: () => void; children?: ReactNode }) {
   return (
-    <div className="flex gap-3 px-4 py-3 text-sm">
+    <div className="group flex gap-3 px-4 py-3 text-sm">
       <div className="mt-0.5 text-muted-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <span className="font-medium">{title}</span>
-          <span className="text-xs text-muted-foreground">{meta}</span>
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            {meta}
+            {onEdit && (
+              <button
+                type="button"
+                title={editLabel}
+                onClick={onEdit}
+                className="rounded p-1 hover:bg-muted hover:text-foreground [&_svg]:h-3.5 [&_svg]:w-3.5"
+              >
+                <Pencil />
+              </button>
+            )}
+          </span>
         </div>
         {children && <div className="mt-1">{children}</div>}
       </div>
