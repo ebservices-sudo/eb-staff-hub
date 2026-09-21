@@ -28,7 +28,6 @@ import { Route as AuthenticatedProposalsIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedLeadsIdRouteImport } from './routes/_authenticated/leads/$id'
 import { Route as AuthenticatedContractsNewRouteImport } from './routes/_authenticated/contracts/new'
 import { Route as AuthenticatedContractsIdRouteImport } from './routes/_authenticated/contracts/$id'
-import { Route as ApiPublicTmpResetPwKeyRouteImport } from './routes/api/public/tmp-reset-pw.$key'
 import { Route as AuthenticatedContractsIdEditRouteImport } from './routes/_authenticated/contracts/$id_.edit'
 
 const AuthRoute = AuthRouteImport.update({
@@ -131,11 +130,6 @@ const AuthenticatedContractsIdRoute =
     path: '/contracts/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const ApiPublicTmpResetPwKeyRoute = ApiPublicTmpResetPwKeyRouteImport.update({
-  id: '/api/public/tmp-reset-pw/$key',
-  path: '/api/public/tmp-reset-pw/$key',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AuthenticatedContractsIdEditRoute =
   AuthenticatedContractsIdEditRouteImport.update({
     id: '/contracts/$id_/edit',
@@ -163,7 +157,6 @@ export interface FileRoutesByFullPath {
   '/leads/': typeof AuthenticatedLeadsIndexRoute
   '/proposals/': typeof AuthenticatedProposalsIndexRoute
   '/contracts/$id/edit': typeof AuthenticatedContractsIdEditRoute
-  '/api/public/tmp-reset-pw/$key': typeof ApiPublicTmpResetPwKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -185,7 +178,6 @@ export interface FileRoutesByTo {
   '/leads': typeof AuthenticatedLeadsIndexRoute
   '/proposals': typeof AuthenticatedProposalsIndexRoute
   '/contracts/$id/edit': typeof AuthenticatedContractsIdEditRoute
-  '/api/public/tmp-reset-pw/$key': typeof ApiPublicTmpResetPwKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -209,7 +201,6 @@ export interface FileRoutesById {
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
   '/_authenticated/proposals/': typeof AuthenticatedProposalsIndexRoute
   '/_authenticated/contracts/$id_/edit': typeof AuthenticatedContractsIdEditRoute
-  '/api/public/tmp-reset-pw/$key': typeof ApiPublicTmpResetPwKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -233,7 +224,6 @@ export interface FileRouteTypes {
     | '/leads/'
     | '/proposals/'
     | '/contracts/$id/edit'
-    | '/api/public/tmp-reset-pw/$key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -255,7 +245,6 @@ export interface FileRouteTypes {
     | '/leads'
     | '/proposals'
     | '/contracts/$id/edit'
-    | '/api/public/tmp-reset-pw/$key'
   id:
     | '__root__'
     | '/'
@@ -278,7 +267,6 @@ export interface FileRouteTypes {
     | '/_authenticated/leads/'
     | '/_authenticated/proposals/'
     | '/_authenticated/contracts/$id_/edit'
-    | '/api/public/tmp-reset-pw/$key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -286,7 +274,6 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ShareKindTokenRoute: typeof ShareKindTokenRoute
-  ApiPublicTmpResetPwKeyRoute: typeof ApiPublicTmpResetPwKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -424,13 +411,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedContractsIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/public/tmp-reset-pw/$key': {
-      id: '/api/public/tmp-reset-pw/$key'
-      path: '/api/public/tmp-reset-pw/$key'
-      fullPath: '/api/public/tmp-reset-pw/$key'
-      preLoaderRoute: typeof ApiPublicTmpResetPwKeyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_authenticated/contracts/$id_/edit': {
       id: '/_authenticated/contracts/$id_/edit'
       path: '/contracts/$id/edit'
@@ -487,7 +467,6 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ShareKindTokenRoute: ShareKindTokenRoute,
-  ApiPublicTmpResetPwKeyRoute: ApiPublicTmpResetPwKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
