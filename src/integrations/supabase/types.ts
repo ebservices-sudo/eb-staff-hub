@@ -72,7 +72,6 @@ export type Database = {
           duration_minutes: number
           id: string
           lead_id: string
-          next_action: string | null
           next_follow_up_at: string | null
           notes: string | null
           occurred_at: string
@@ -85,7 +84,6 @@ export type Database = {
           duration_minutes?: number
           id?: string
           lead_id: string
-          next_action?: string | null
           next_follow_up_at?: string | null
           notes?: string | null
           occurred_at?: string
@@ -98,7 +96,6 @@ export type Database = {
           duration_minutes?: number
           id?: string
           lead_id?: string
-          next_action?: string | null
           next_follow_up_at?: string | null
           notes?: string | null
           occurred_at?: string
