@@ -2,12 +2,27 @@
 
 Status: **waiting for approval**. No phase starts until you say OK.
 
-## How you review each phase
+## Your rules (fixed)
 
-- I work on the branch `claude/amazing-mccarthy-39hcc8`, never on `main`. The live site (eb-staff-hub.netlify.app) and Lovable only change when you approve a phase and it's merged into `main`.
-- Each push builds a **preview link**: https://claude-amazing-mccarthy-39hcc8--eb-staff-hub.netlify.app. Open it on your laptop and your phone and log in with your normal account.
-- **The preview uses the same live database.** So the app code can be previewed freely, but **database changes (migrations) only run after you OK them**. Every migration only adds columns or tables, so the live site keeps working while you review. Nothing is renamed or dropped until the final phase, and only with your OK.
-- One commit per phase. Each phase ends with: a summary, manual steps for you, and a test checklist.
+1. **Your leads, calls and follow-ups stay exactly as they are.** I never edit, move, reassign, clean or delete any existing lead, call, follow-up or meeting. Database changes only **add** new, empty columns and new tables next to them, so nothing you've already saved changes. The old fields stay where they are.
+2. **Nothing goes live without your word.** I work on the branch `claude/amazing-mccarthy-39hcc8`, never on `main`. The live site only changes when you say so.
+3. **You check everything on localhost first.** After each phase you run the app on your own computer (`http://localhost:3000`, steps below) and approve or ask for changes.
+4. **Hosting moves to Cloudflare (free)** at the very end, when you say go. Netlify gets switched off.
+5. One commit per phase, and each phase ends with a summary, the manual steps for you, and a test checklist.
+
+### Running it on localhost (once per phase)
+You need Node.js 22 and Git installed. The first time:
+```
+git clone https://github.com/ebservices-sudo/eb-staff-hub.git
+cd eb-staff-hub
+git checkout claude/amazing-mccarthy-39hcc8
+npm install
+npm run dev
+```
+Then open http://localhost:3000. After that, for each new phase: `git pull`, then `npm install`, then `npm run dev`.
+(Alternative: connect your computer to this session with Remote Control in the Claude desktop app, and I start it for you.)
+
+**Localhost uses the same live database**, so you log in with your normal account. That's why rule 1 matters: new database tables and columns are added only after you OK them, and they never change existing rows.
 
 ## What I found in the code (short)
 
@@ -24,16 +39,16 @@ Status: **waiting for approval**. No phase starts until you say OK.
 | Public links | server function using `SUPABASE_SERVICE_ROLE_KEY` on the web server |
 | Dates | `toLocaleDateString()` → browser locale (US format on most devices) |
 | Lovable badge | injected by lovable.app hosting, not by our code. Already gone on Netlify |
-| Design reference | IDE-Cert: ink #141414, white/mist surfaces, 1px lines, Archivo body font, uppercase kickers |
+| Design reference | Light inspiration from IDE-Cert's **admin panel**, not its website hero: dark sidebar, white cards with 1px borders, small uppercase labels, big tabular numbers, calm grey table headers. Brand colors and type come from your Çmimorja PDF |
 
 ## Key technical decisions
 
-1. **Supabase does the secure work.** Claude, Google Places, invitations and public client links all run in **Supabase Edge Functions**. API keys are stored only in Supabase secrets. The web server and browser never hold a secret. (This also means Netlify no longer needs the service-role key.)
+1. **Supabase does the secure work.** Claude, Google Places, invitations and public client links all run in **Supabase Edge Functions**. API keys are stored only in Supabase secrets. The web server and browser never hold a secret. (This also means the web host never needs the service-role key.)
 2. **Brand and settings live in the database**, in one `org_settings` row (name, tagline, logo, colors, phones, email, website, terms). The UI reads them through one `useBrand()` hook, so nothing says "EB Services" in code. Tables get no `org_id` yet, but nothing blocks adding it later.
 3. **Prices come only from `services`.** Offers copy the price at save time (so old offers don't change if prices change later) and keep a link to the service.
 4. **Audit log via database triggers.** Status, price, deletion and role changes are recorded by Postgres itself (`audit_log`), so no screen can forget to log.
 5. **PDF = print-ready HTML.** The offer/proposal is a real A4 HTML page with print CSS. "Shkarko PDF" opens the print dialog with "Save as PDF" preselected, which gives crisp vector text identical to the screen. (A one-click server-side PDF needs a headless browser; I can add that later if the print flow isn't enough.)
-6. **Fonts:** Bricolage Grotesque for headings, **Inter** for body text (better for dense tables and numbers than Archivo; switching is a one-line change).
+6. **Fonts:** in the CRM, Bricolage Grotesque for headings and **Inter** for body text (easier to read in dense tables and numbers). Offers, proposals and contracts use Bricolage throughout, exactly like the Çmimorja PDF.
 7. **Claude model:** `claude-sonnet-5-5` (latest Sonnet), via the official Anthropic SDK inside the Edge Function, with structured JSON output validated against a schema. The function rejects any service not in the catalog and recalculates every price from the catalog, so Claude cannot invent services or prices.
 
 ---
@@ -44,7 +59,7 @@ Status: **waiting for approval**. No phase starts until you say OK.
 - How I take it depends on database access (see "What I need from you" #1).
 
 ## Phase 2: Design system, login, roles, navigation, PWA
-- Design tokens (CSS variables) for light + dark, default light: navy `#0F1020`, EB blue accent (taken from the logo), white/grey surfaces, 1px borders, soft shadows. Theme toggle saved per user.
+- Design tokens (CSS variables) for light + dark, default light, taken from the Çmimorja PDF: navy `#0D0D1C`, heading indigo `#1C1C65`, accent `#322EBD`, card grey `#F5F7FC`, soft blue `#DDE6F6`, lines `#E2E7F1`, muted text `#5A6378`. 1px borders, soft shadows, no flashy effects. Theme toggle saved per user.
 - Logo used exactly as the file in `public/`. Favicon, apple-touch and PWA icons are **cropped** from it (the three circles on their own gradient), not redrawn.
 - New login page: Google sign-in, email/password, "Më mbaj mend", password reset by email.
 - Roles: add `owner`. Euron + Elias → Owner. Owners invite by email (Edge Function) and change roles in "Ekipi". Google sign-in only works for invited emails; anyone else sees "Nuk keni qasje".
@@ -57,30 +72,26 @@ Status: **waiting for approval**. No phase starts until you say OK.
 - Shared building blocks: empty states, skeletons, toasts with clear Albanian copy, EU dates (`DD.MM.YYYY`, 24h), `€` formatting.
 - SQ/EN: every string goes through the dictionary; I'll fill in missing EN keys and fix SQ spelling.
 
-## Phase 3: Leads, follow-ups, pipeline + data cleanup
-Schema (all additive):
+## Phase 3: Leads, follow-ups, pipeline (existing data untouched)
+Schema (all additive: new empty columns/tables, existing rows untouched):
 - Stage `former_client`. `lost_reason` limited to: Own team / Budget / Timing, not now / Already has a provider / Not interested / Wrong number / No answer. `recontact_at` date → shows in Follow-ups when due. `client_ended_at` for former clients.
-- `industries` table (sq/en names, order, active), seeded with your 9 entries, editable by owners. `leads.industry_id`; the old text kept as `industry_legacy`.
-- `contact_name` + `contact_role` (old `contact_person` kept until cleanup is approved).
+- `industries` table (sq/en names, order, active), seeded with your 9 entries, editable by owners. New column `leads.industry_id` used for new/edited leads; existing leads keep showing their current industry text until you pick one yourself.
+- `contact_name` + `contact_role` for new/edited leads; existing leads keep showing their current contact text.
 - `available_hours` (weekly windows, e.g. Mon–Fri 09:00–14:00). The follow-up picker suggests the first free slot inside them instead of 10:00, and warns if you pick a time outside them.
-- `phone` stored as `+383XXXXXXXX`; validation in the form; `phone_needs_review` flag.
+- Phone validation in the form: new or edited numbers are saved as `+383XXXXXXXX`. Existing numbers stay as typed; the Call/WhatsApp buttons convert them on the fly (`049 972 442` → `+38349972442`), so they work without touching the data.
 - Salesperson defaults to whoever creates the lead, or whoever logs the first call.
 
 Behaviour:
 - Saving Contacted / Responded / Interested / Meeting **requires** a next follow-up (Nesër · 3 ditë · 1 javë · Zgjidh).
 - Completing a Meeting follow-up asks for the outcome and moves the stage (e.g. → Proposal, → Lost with reason).
-- Lost clears open follow-ups; Former client asks for the end date and an optional re-contact date.
+- When **you** mark a lead Lost, the app asks for the reason and whether to cancel its open follow-ups (cancelled, never deleted). Former client asks for the end date and an optional re-contact date.
 - Pipeline cards: industry, deal value, priority, salesperson, next follow-up, plus drag & drop (desktop) and a "move to" menu (mobile).
 - Bulk actions in the leads list: assign, change stage, set follow-up.
 
-**Data cleanup:** an owner-only review screen. Each proposed change appears as a row (lead · field · old → new) with a checkbox, and nothing is applied until you press "Apply":
-- industry spellings → the 9 industries (unmatched → "Other" + flagged);
-- phones → +383; the +377 number and leads without a phone → flagged for manual review, not guessed;
-- role words ("pronari", "Recepsionistja", …) moved from contact name to contact role;
-- follow-ups cleared on Lost leads;
-- NIL Dental Studio → Former client (ended 11.2026);
-- salesperson → whoever logged most calls on each lead;
-- the 4 Alba Dent test proposals → archived (`archived_at`, hidden). **Only after your explicit OK.**
+**No automatic data cleanup.** Per your rule, I don't change any existing lead, call or follow-up: no phone rewriting, no industry merging, no contact splitting, no reassigning, no clearing dates. Instead:
+- A **"Kërkon kontroll"** (needs review) filter in the leads list shows leads with an unrecognised industry, a phone that isn't +383, no phone, or a Lost status with an open follow-up. You fix them yourself, one by one, if and when you want.
+- NIL Dental Studio → Former client: you do it yourself with the new status (one click), or tell me explicitly to do it.
+- The 4 Alba Dent test **proposals** (not leads) → archived, hidden but not deleted. **Only after your explicit OK.**
 
 ## Phase 4: Dashboard
 - "Sot" labels on all tiles; "Kë të kontaktoj sot" list at the top (overdue + today + re-contact dates), with Call/WhatsApp buttons.
@@ -98,12 +109,12 @@ Behaviour:
 - Button on every lead + its own page.
 - Edge Function `offer-ai`: sends Claude the lead, industry, notes, every call + notes, website/Instagram, the full catalog + terms, and our recommendation rules. Claude returns JSON: services + quantities, discount, an Albanian intro tailored to the client, and its reasoning.
 - Chat next to a live A4 preview. Each instruction ("hiqe chatbotin", "shto Google Maps për 2 lokacione", "bëje 10% zbritje në paketë", "çmimi total mos me kalu 250 €") returns an updated JSON, and the preview re-renders instantly. Server-side guard: catalog services only, catalog prices only, discounts always shown as a separate line.
-- Template matching your "Çmimorja" PDF: navy cover with a big Bricolage title, service chips and a bottom contact bar; white service pages with "pagesë njëherëshe / pagesë mujore" headers and price cards (the recommended one navy with a "Rekomandohet" badge, the others light grey, blue check-marks); final page "Kushtet" + call to action. A4, print CSS.
+- Template matching your "Çmimorja" PDF: navy cover with a big Bricolage title, service chips and a bottom contact bar; white service pages with "Pagesë një herë / Pagesë mujore" headers (same wording as your PDF) and price cards (the recommended one navy with a "Rekomandohet" badge, the others light grey, blue check-marks); final page "Kushtet" + call to action. A4, print CSS.
 - Export: PDF, a client link (tokenized, read-only, expires after 30 days by default), save as a draft linked to the lead. Saving → lead moves to Proposal and deal value is set.
 
 ## Phase 7: Proposals & contracts
 - Same design language as the price list. Footer "EB Services · Digital Growth Solutions", ebserviceks@gmail.com, both phones (from `org_settings`). "Vlen deri" defaults to +30 days. Prices from the catalog.
-- Every proposal/contract must have a lead (enforced in the UI now; in the database once the test data is archived).
+- Every new proposal/contract must be linked to a lead (required in the form).
 - "Krijo kontratë nga oferta": an Albanian service contract filled with the client's details, services and prices, billing schedule, 3-month ads minimum, ad budget clause, start date and signature blocks. The legal text is an editable template in settings.
 - Public link: the client can **accept online** (name + date + checkbox) or reject. Accepting → lead becomes Won, deal value is set, and you're offered "create contract".
 - Status timeline Draft → Sent → Viewed → Accepted / Rejected; "Viewed" is recorded the first time the link opens.
@@ -121,6 +132,11 @@ Behaviour:
 - RLS review of every table (owner/admin see all; staff see their own leads plus those leads' calls, tasks and offers; public access only through Edge Functions).
 - README: setting `ANTHROPIC_API_KEY` and `GOOGLE_PLACES_API_KEY`, deploying Edge Functions, how the AI features work and what they cost.
 
+## Phase 10: Move hosting to Cloudflare (only when you say go)
+- The app already builds for Cloudflare Workers out of the box, so no code changes are needed. Deploy to the free Workers plan.
+- Domain: free `*.workers.dev` address, or `crm.ebservicesks.com` if that domain's DNS is on Cloudflare (also free).
+- Add the new address to Supabase's allowed login URLs, test, then turn off the Netlify site so it stops using credits.
+
 ---
 
 ## Expected running costs (estimates, verified in phases 6 and 8)
@@ -136,6 +152,6 @@ Behaviour:
 1. **Database access (blocking).** Is the Supabase project (`kwqlhypukufnwgtrkgre`) **Lovable Cloud**, or **your own Supabase account**?
    - **Own Supabase account:** give me a Supabase **access token** through the secure form I'll open (never paste it in chat). Then I can take the backup, run approved migrations, deploy Edge Functions and you set the AI keys in Supabase.
    - **Lovable Cloud:** there's no direct access for me, and disconnecting Lovable would leave you without a way to manage the database. I'd recommend moving to your own free Supabase project first (I can do the move with you; it's half a day of work and also gives you real backups).
-2. **The "Çmimorja" PDF** you use in client meetings (or screenshots of each page), so I can match it exactly.
-3. **Your OK on this plan**, including: Inter as body font, print-to-PDF, re-contact dates showing in Follow-ups, and archiving (not deleting) the Alba Dent proposals.
-4. Later (Phase 2, I'll give exact steps): a Google OAuth client for "Sign in with Google", and adding the preview + live URLs to Supabase's allowed redirect URLs.
+2. **Your OK on this plan**, including: Inter as body font in the CRM, print-to-PDF, and archiving (not deleting) the Alba Dent test proposals.
+3. Later (Phase 2, I'll give exact steps): a Google OAuth client for "Sign in with Google", and adding `http://localhost:3000` + the final live URL to Supabase's allowed redirect URLs.
+4. At the end (Phase 10): a Cloudflare account, and an API token entered through a secure form.
