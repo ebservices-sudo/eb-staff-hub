@@ -13,6 +13,14 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-heading: var(--heading);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-soft: var(--brand-soft);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -53,51 +61,99 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  color-scheme: dark;
+  /*
+    Design tokens. Brand values come from the EB Services "Çmimorja":
+    navy #0D0D1C, indigo #1C1C65, accent #322EBD, card grey #F5F7FC,
+    soft blue #DDE6F6, lines #E2E7F1, muted #5A6378.
+    Re-theme for a client by changing these variables only.
+  */
+  --radius: 0.75rem;
+  color-scheme: light;
 
-  /* EB Services — flat dark theme, navy tones taken from the logo. */
-  --background: #0b0d18;
-  --foreground: #e6e8ef;
-  --surface: #121527;
-  --surface-2: #181c31;
+  --brand-navy: #0d0d1c;
+  --brand-indigo: #1c1c65;
+  --brand-accent: #322ebd;
+  --brand-soft: #dde6f6;
 
-  --card: #121527;
-  --card-foreground: #e6e8ef;
-  --popover: #161a2e;
-  --popover-foreground: #e6e8ef;
+  --background: #f7f8fb;
+  --foreground: #0d0d1c;
+  --surface: #ffffff;
+  --surface-2: #f5f7fc;
 
-  --brand: #3d72d9;
-  --brand-glow: #3d72d9;
+  --card: #ffffff;
+  --card-foreground: #0d0d1c;
+  --popover: #ffffff;
+  --popover-foreground: #0d0d1c;
 
-  --primary: #3d72d9;
+  --brand: var(--brand-accent);
+  --brand-glow: var(--brand-accent);
+  --heading: var(--brand-indigo);
+
+  --primary: #322ebd;
   --primary-foreground: #ffffff;
-  --secondary: #1b1f35;
-  --secondary-foreground: #e6e8ef;
-  --muted: #1b1f35;
-  --muted-foreground: #8e96ac;
-  --accent: #20253f;
-  --accent-foreground: #e6e8ef;
-  --destructive: #ef4444;
+  --secondary: #f1f3f9;
+  --secondary-foreground: #1c1c65;
+  --muted: #f1f3f9;
+  --muted-foreground: #5a6378;
+  --accent: #eef1fb;
+  --accent-foreground: #1c1c65;
+  --destructive: #d92d20;
   --destructive-foreground: #ffffff;
-  --border: #252a42;
-  --input: #2e3452;
-  --ring: #3d72d9;
+  --success: #12805c;
+  --warning: #b54708;
+  --border: #e2e7f1;
+  --input: #d5dbe8;
+  --ring: #322ebd;
 
-  --chart-1: #3d72d9;
-  --chart-2: #6b8fd1;
-  --chart-3: #10b981;
-  --chart-4: #a78bfa;
-  --chart-5: #f59e0b;
+  --shadow-soft: 0 1px 2px rgb(13 13 28 / 0.04), 0 4px 16px -8px rgb(13 13 28 / 0.08);
 
-  --sidebar: #080915;
-  --sidebar-foreground: #aab1c8;
+  --chart-1: #322ebd;
+  --chart-2: #6c8be0;
+  --chart-3: #12805c;
+  --chart-4: #9b8afb;
+  --chart-5: #e08a1e;
+
+  --sidebar: #0d0d1c;
+  --sidebar-foreground: #a9afc4;
   --sidebar-primary: #ffffff;
-  --sidebar-primary-foreground: #080915;
-  --sidebar-accent: #181b31;
+  --sidebar-primary-foreground: #0d0d1c;
+  --sidebar-accent: #1a1a33;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1a1d33;
-  --sidebar-ring: #3d72d9;
+  --sidebar-border: #1d1d36;
+  --sidebar-ring: #322ebd;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b0b17;
+  --foreground: #e8eaf2;
+  --surface: #12121f;
+  --surface-2: #171728;
+  --card: #12121f;
+  --card-foreground: #e8eaf2;
+  --popover: #161627;
+  --popover-foreground: #e8eaf2;
+  --heading: #e8eaf2;
+  --primary: #6e6cf0;
+  --primary-foreground: #ffffff;
+  --secondary: #1b1b2e;
+  --secondary-foreground: #e8eaf2;
+  --muted: #1b1b2e;
+  --muted-foreground: #9198ad;
+  --accent: #20203a;
+  --accent-foreground: #e8eaf2;
+  --destructive: #f0544a;
+  --success: #3ccf91;
+  --warning: #f2a23a;
+  --border: #25253d;
+  --input: #2f2f4b;
+  --ring: #6e6cf0;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3);
+  --chart-1: #6e6cf0;
+  --chart-2: #8fa6ec;
+  --sidebar: #08080f;
+  --sidebar-accent: #17172b;
+  --sidebar-border: #17172b;
 }
 
 @layer base {
@@ -109,6 +165,49 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  h1 {
+    color: var(--heading);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--brand-accent);
+    color: #fff;
+  }
+}
+
+/* Small uppercase label above headings and on stat tiles (IDE Cert admin style). */
+@utility kicker {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+@utility shadow-soft {
+  box-shadow: var(--shadow-soft);
+}
+
+/* Bottom navigation clearance on phones (incl. the iPhone home bar). */
+@utility pb-safe {
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -116,7 +215,8 @@
 @utility glass-card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
 }
 
 @utility brand-gradient {

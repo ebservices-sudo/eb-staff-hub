@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fmtMonthYear, fmtTime, weekdayShort } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,7 +67,7 @@ function CalendarPage() {
   const isThisMonth = today.getMonth() === cursor.getMonth() && today.getFullYear() === cursor.getFullYear();
 
   const weekdays = Array.from({ length: 7 }, (_, i) =>
-    new Date(2024, 0, i + 1).toLocaleDateString(lang === "sq" ? "sq-AL" : "en-US", { weekday: "short" })
+    weekdayShort((i + 1) % 7, lang)
   );
 
   return (
@@ -79,7 +80,7 @@ function CalendarPage() {
             <ChevronLeft className="h-4 w-4" />
           </button>
           <div className="text-sm w-40 text-center">
-            {cursor.toLocaleDateString(lang === "sq" ? "sq-AL" : "en-US", { month: "long", year: "numeric" })}
+            {fmtMonthYear(cursor, lang)}
           </div>
           <button className="p-2 rounded-xl hover:bg-muted/60"
             onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}>
@@ -114,7 +115,7 @@ function CalendarPage() {
                     onClick={() => { setEditing(task); setOpen(true); }}
                     className={`block w-full text-left text-[11px] px-2 py-1 rounded-lg border truncate hover:brightness-125 ${kindColor[task.kind]} ${task.status === "done" ? "opacity-50 line-through" : ""}`}
                   >
-                    {new Date(task.due_at!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} {task.title}
+                    {fmtTime(task.due_at)} {task.title}
                   </button>
                 ))}
               </div>

@@ -1,6 +1,8 @@
 # EB Staff Hub: upgrade plan
 
-Status: **waiting for approval**. No phase starts until you say OK.
+Status: **Phase 2, part 1 done** (design system, new layout, login, mobile navigation, search, quick add, PWA). Parts that need database changes (roles, invitations, profile fields, activity log) wait for database access.
+
+Change of plan (your call): no localhost review; work goes straight to `main` on GitHub.
 
 ## Your rules (fixed)
 

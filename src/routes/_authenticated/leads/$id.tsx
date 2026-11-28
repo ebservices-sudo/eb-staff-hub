@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { displayPhone } from "@/lib/phone";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, CalendarPlus, CheckCircle2, CircleDot, MessageCircle, Pencil, Phone, PhoneIncoming,
@@ -45,6 +46,17 @@ function LeadDetail() {
   const [taskEdit, setTaskEdit] = useState<FollowUpTask | null>(null);
   const [note, setNote] = useState("");
   const [filter, setFilter] = useState<HistoryFilter>("all");
+
+  // Arriving from "Log call" (Ctrl+K → C) opens the call form straight away.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("call") === "1") {
+      setCallOpen(true);
+      params.delete("call");
+      const qs = params.toString();
+      window.history.replaceState(null, "", window.location.pathname + (qs ? `?${qs}` : ""));
+    }
+  }, [id]);
 
   const { data: lead, isError } = useQuery({
     queryKey: ["lead", id],
@@ -129,13 +141,13 @@ function LeadDetail() {
         id: `task-${task.id}`, at: task.created_at, type: "followup",
         node: (
           <Entry
-            icon={task.status === "done" ? <CheckCircle2 className="text-emerald-400" /> : <CalendarPlus />}
+            icon={task.status === "done" ? <CheckCircle2 className="text-emerald-700 dark:text-emerald-400" /> : <CalendarPlus />}
             title={<>{t("hist.followup")} · <span className="font-normal">{task.title}</span></>}
             meta={`${fmtDateTime(task.created_at)} · ${who(task.created_by)}`}
             editLabel={t("task.edit")}
             onEdit={() => { setTaskEdit(task); setTaskOpen(true); }}
           >
-            <p className={cn(overdue ? "text-red-400" : "text-muted-foreground")}>
+            <p className={cn(overdue ? "text-red-700 dark:text-red-400" : "text-muted-foreground")}>
               {t("task.due")}: {fmtDateTime(task.due_at)} ·{" "}
               {task.status === "done"
                 ? `${t("fu.status.done")} ${fmtDateTime(task.completed_at)}`
@@ -187,7 +199,7 @@ function LeadDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold">{lead.name}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{lead.name}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {[lead.industry, lead.address, lead.contact_person].filter(Boolean).join(" · ") || "—"}
           </p>
@@ -208,7 +220,7 @@ function LeadDetail() {
         <div className="flex flex-wrap gap-2">
           {lead.phone && (
             <Button variant="outline" asChild>
-              <a href={telHref(lead.phone)}><Phone /> {lead.phone}</a>
+              <a href={telHref(lead.phone)}><Phone /> {displayPhone(lead.phone)}</a>
             </Button>
           )}
           {wa && (
@@ -236,7 +248,7 @@ function LeadDetail() {
             </div>
             <div className="rounded-lg border bg-card">
               {openTasks.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-amber-400">{t("biz.no_followup")}</p>
+                <p className="px-4 py-3 text-sm text-amber-700 dark:text-amber-400">{t("biz.no_followup")}</p>
               ) : (
                 <ul className="divide-y">
                   {openTasks.map((task) => <FollowUpRow key={task.id} task={task} profiles={profiles} />)}
@@ -293,7 +305,7 @@ function LeadDetail() {
             <h2 className="border-b px-4 py-2.5 text-sm font-semibold">{t("lead.details")}</h2>
             <dl className="divide-y text-sm">
               <Detail label={t("biz.contact")} value={lead.contact_person} />
-              <Detail label={t("biz.phone")} value={lead.phone && <a className="hover:underline" href={telHref(lead.phone)}>{lead.phone}</a>} />
+              <Detail label={t("biz.phone")} value={lead.phone && <a className="tabular-nums hover:underline" href={telHref(lead.phone)}>{displayPhone(lead.phone)}</a>} />
               <Detail label={t("biz.email")} value={lead.email && <a className="hover:underline" href={`mailto:${lead.email}`}>{lead.email}</a>} />
               <Detail label={t("biz.website")} value={website && <a className="hover:underline" href={website} target="_blank" rel="noreferrer">{lead.website}</a>} />
               <Detail label={t("biz.industry")} value={lead.industry} />

@@ -1,4 +1,5 @@
 import { useT } from "@/lib/i18n";
+import { fmtDate } from "@/lib/format";
 import { docNumber, docTotals, groupItems, money, planChipClass, type DocData } from "@/lib/documents";
 
 export function BrandDocument({ doc }: { doc: DocData }) {
@@ -6,7 +7,7 @@ export function BrandDocument({ doc }: { doc: DocData }) {
   const groups = groupItems(doc.items);
   const { subtotal, vat, total } = docTotals(doc.items, doc.vat_rate, doc.vat_enabled);
   const fmt = (n: number) => money(n, lang);
-  const date = (d?: string | null) => (d ? new Date(d).toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB") : "—");
+  const date = (d?: string | null) => fmtDate(d);
 
   return (
     <div className="doc-sheet p-8 sm:p-12">

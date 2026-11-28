@@ -1,3 +1,5 @@
+import { fmtMoney } from "./format";
+
 export interface DocItem {
   id?: string;
   group_label?: string | null;
@@ -43,12 +45,8 @@ export function docTotals(items: DocItem[], vatRate: number, vatEnabled: boolean
   return { subtotal, vat, total: subtotal + vat };
 }
 
-export function money(n: number, lang: string) {
-  return new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-US", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 2,
-  }).format(Number.isFinite(n) ? n : 0);
+export function money(n: number, _lang?: string) {
+  return fmtMoney(n);
 }
 
 export function docNumber(kind: "proposal" | "contract", id: string, createdAt: string) {

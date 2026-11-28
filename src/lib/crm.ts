@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { fmtMoney } from "./format";
 
 export type LeadStage = Database["public"]["Enums"]["lead_stage"];
 export type LeadPriority = Database["public"]["Enums"]["lead_priority"];
@@ -54,42 +55,44 @@ export const LOST_REASONS = [
   "other",
 ];
 
+const tone = {
+  slate: "bg-slate-500/10 text-slate-700 border-slate-500/25 dark:text-slate-300",
+  blue: "bg-blue-500/10 text-blue-700 border-blue-500/25 dark:text-blue-300",
+  sky: "bg-sky-500/10 text-sky-700 border-sky-500/25 dark:text-sky-300",
+  indigo: "bg-indigo-500/10 text-indigo-700 border-indigo-500/25 dark:text-indigo-300",
+  violet: "bg-violet-500/10 text-violet-700 border-violet-500/25 dark:text-violet-300",
+  amber: "bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-300",
+  orange: "bg-orange-500/10 text-orange-800 border-orange-500/30 dark:text-orange-300",
+  emerald: "bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300",
+  red: "bg-red-500/10 text-red-700 border-red-500/25 dark:text-red-300",
+  muted: "bg-muted text-muted-foreground border-border",
+};
+
 export const stageColor: Record<LeadStage, string> = {
-  new_lead: "bg-slate-500/15 text-slate-300 border-slate-500/30",
-  contacted: "bg-blue-500/10 text-blue-400 border-blue-500/30",
-  responded: "bg-sky-500/10 text-sky-400 border-sky-500/30",
-  interested: "bg-indigo-500/10 text-indigo-400 border-indigo-500/30",
-  meeting: "bg-violet-500/10 text-violet-400 border-violet-500/30",
-  proposal: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-  negotiation: "bg-orange-500/10 text-orange-400 border-orange-500/30",
-  won: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-  lost: "bg-slate-500/10 text-slate-400 border-slate-500/30",
+  new_lead: tone.slate,
+  contacted: tone.blue,
+  responded: tone.sky,
+  interested: tone.indigo,
+  meeting: tone.violet,
+  proposal: tone.amber,
+  negotiation: tone.orange,
+  won: tone.emerald,
+  lost: tone.muted,
 };
 
 export const priorityColor: Record<LeadPriority, string> = {
-  low: "bg-slate-500/10 text-slate-400 border-slate-500/30",
-  medium: "bg-blue-500/10 text-blue-400 border-blue-500/30",
-  high: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-  urgent: "bg-red-500/10 text-red-400 border-red-500/30",
+  low: tone.muted,
+  medium: tone.blue,
+  high: tone.amber,
+  urgent: tone.red,
 };
 
-export function fmtCurrency(n: number, lang = "sq") {
-  return new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-US", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(n || 0);
+/** Money, EU style ("300 €"). `lang` kept for older call sites. */
+export function fmtCurrency(n: number, _lang?: string) {
+  return fmtMoney(n);
 }
 
-export function fmtDateTime(v?: string | null) {
-  if (!v) return "—";
-  return new Date(v).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
-}
-
-export function fmtDate(v?: string | null) {
-  if (!v) return "—";
-  return new Date(v).toLocaleDateString();
-}
+export { fmtDate, fmtDateTime } from "./format";
 
 export function startOfDay(d = new Date()) {
   const x = new Date(d);
@@ -160,14 +163,7 @@ export function presetDate(preset: FollowUpPreset) {
   return toLocalInput(d);
 }
 
-export function telHref(phone?: string | null) {
-  return phone ? `tel:${phone.replace(/[^\d+]/g, "")}` : undefined;
-}
-
-export function whatsappHref(phone?: string | null) {
-  const digits = phone?.replace(/\D/g, "") ?? "";
-  return digits.length >= 8 ? `https://wa.me/${digits.replace(/^0+/, "")}` : undefined;
-}
+export { telHref, whatsappHref } from "./phone";
 
 /** Keeps the lead's "next action" columns in sync with its earliest open follow-up. */
 export async function syncLeadNextStep(leadId: string) {

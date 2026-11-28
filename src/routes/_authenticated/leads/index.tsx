@@ -1,8 +1,11 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { EmptyState, ListSkeleton } from "@/components/page";
+import { displayPhone } from "@/lib/phone";
+import { ContactButtons } from "@/components/contact-buttons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Phone, Plus, Search, Trash2 } from "lucide-react";
+import { Phone, Plus, Search, Trash2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { useRole } from "@/lib/use-role";
@@ -207,7 +210,48 @@ function LeadsPage() {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border bg-card">
+      {/* Phones: one card per lead with one-tap Call / WhatsApp. */}
+      <div className="space-y-2 md:hidden">
+        {isLoading ? (
+          <div className="rounded-xl border bg-card"><ListSkeleton rows={4} /></div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-xl border bg-card"><EmptyState icon={Users} title={t("leads.empty")} /></div>
+        ) : (
+          filtered.map((l) => {
+            const bucket = dueBucket(l.next_action_at);
+            return (
+              <div key={l.id} className="rounded-xl border bg-card p-3.5 shadow-soft">
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    className="mt-1"
+                    checked={selected.includes(l.id)}
+                    onCheckedChange={(c) => setSelected((s) => (c ? [...s, l.id] : s.filter((x) => x !== l.id)))}
+                  />
+                  <Link to="/leads/$id" params={{ id: l.id }} className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate font-medium">{l.name}</span>
+                      <span className={cn("shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium", stageColor[l.stage])}>
+                        {t(`lstage.${l.stage}`)}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                      {[l.industry, l.contact_person, displayPhone(l.phone)].filter(Boolean).join(" · ") || "—"}
+                    </div>
+                    {l.next_action_at && (
+                      <div className={cn("mt-1 text-xs", bucket === "overdue" ? "font-medium text-destructive" : "text-muted-foreground")}>
+                        {fmtDateTime(l.next_action_at)}{l.next_action ? ` · ${l.next_action}` : ""}
+                      </div>
+                    )}
+                  </Link>
+                  <ContactButtons phone={l.phone} />
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-xl border bg-card shadow-soft md:block">
         <table className="w-full text-sm">
           <thead className="border-b bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
@@ -225,9 +269,9 @@ function LeadsPage() {
           </thead>
           <tbody className="divide-y">
             {isLoading ? (
-              <tr><td colSpan={8} className="px-4 py-6 text-muted-foreground">{t("common.loading")}</td></tr>
+              <tr><td colSpan={8}><ListSkeleton rows={5} /></td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-6 text-muted-foreground">{t("leads.empty")}</td></tr>
+              <tr><td colSpan={8}><EmptyState icon={Users} title={t("leads.empty")} /></td></tr>
             ) : (
               filtered.map((l) => {
                 const bucket = dueBucket(l.next_action_at);
@@ -246,7 +290,12 @@ function LeadsPage() {
                     </td>
                     <td className="px-3 py-2.5">
                       <div>{l.contact_person || "—"}</div>
-                      {l.phone && <a href={telHref(l.phone)} className="text-xs text-muted-foreground hover:underline">{l.phone}</a>}
+                      {l.phone && (
+                        <div className="mt-1 flex items-center gap-2">
+                          <a href={telHref(l.phone)} className="text-xs tabular-nums text-muted-foreground hover:underline">{displayPhone(l.phone)}</a>
+                          <ContactButtons phone={l.phone} size="sm" />
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-2.5">
                       <span className={cn("whitespace-nowrap rounded border px-2 py-0.5 text-xs font-medium", stageColor[l.stage])}>
@@ -255,12 +304,12 @@ function LeadsPage() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5">
                       {l.next_action_at ? (
-                        <div className={cn(bucket === "overdue" && "font-medium text-red-400")}>
+                        <div className={cn(bucket === "overdue" && "font-medium text-destructive")}>
                           {fmtDateTime(l.next_action_at)}
                           {l.next_action && <div className="max-w-[180px] truncate text-xs text-muted-foreground">{l.next_action}</div>}
                         </div>
                       ) : openStage ? (
-                        <span className="text-xs text-amber-400">{t("leads.no_followup")}</span>
+                        <span className="text-xs text-amber-700 dark:text-amber-400">{t("leads.no_followup")}</span>
                       ) : "—"}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{fmtDate(l.last_contacted_at)}</td>

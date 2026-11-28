@@ -273,7 +273,7 @@ export function CallDialog({
               <Button
                 type="button"
                 variant="ghost"
-                className="mr-auto text-red-400 hover:text-red-400"
+                className="mr-auto text-red-700 dark:text-red-400 hover:text-red-700 dark:hover:text-red-400"
                 disabled={remove.isPending}
                 onClick={() => { if (window.confirm(t("call.delete_confirm"))) remove.mutate(); }}
               >

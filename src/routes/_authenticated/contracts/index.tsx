@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { fmtDate } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
@@ -23,9 +24,9 @@ export const Route = createFileRoute("/_authenticated/contracts/")({
 const statusColor: Record<string, string> = {
   draft: "bg-muted/60 text-muted-foreground border-border",
   sent: "bg-primary/20 text-primary border-primary/30",
-  signed: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+  signed: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
   declined: "bg-destructive/20 text-destructive border-destructive/30",
-  expired: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+  expired: "bg-amber-500/20 text-amber-700 dark:text-amber-400 border-amber-500/30",
 };
 
 function ContractsListPage() {
@@ -88,7 +89,7 @@ function ContractsListPage() {
                 </div>
                 <div className="mt-4 flex items-end justify-between">
                   <div className="text-xs text-muted-foreground">
-                    {new Date(c.created_at).toLocaleDateString()}
+                    {fmtDate(c.created_at)}
                     {c.vat_enabled ? ` · ${t("doc.vat")} ${c.vat_rate}%` : ""}
                   </div>
                   <div className="text-lg font-semibold brand-text">{money(total, lang)}</div>

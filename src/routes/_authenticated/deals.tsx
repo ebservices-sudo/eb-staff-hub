@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { fmtDate, fmtMoney } from "@/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -51,7 +52,7 @@ function DealsPage() {
   });
 
   const fmt = (n: number) =>
-    new Intl.NumberFormat(lang === "sq" ? "sq-AL" : "en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
+    fmtMoney(n);
 
   return (
     <div className="space-y-6 max-w-[1400px] mx-auto">
@@ -135,7 +136,7 @@ function DealCard({ deal, fmt }: { deal: Deal; fmt: (n: number) => string }) {
       {deal.expected_close_date && (
         <div className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
           <Calendar className="h-3 w-3" />
-          {new Date(deal.expected_close_date).toLocaleDateString()}
+          {fmtDate(deal.expected_close_date)}
         </div>
       )}
     </div>

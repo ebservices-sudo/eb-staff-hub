@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { crmSq, crmEn } from "./i18n-crm";
 import { docsSq, docsEn } from "./i18n-docs";
+import { uiSq, uiEn } from "./i18n-ui";
 
 export type Lang = "sq" | "en";
 
@@ -196,7 +197,7 @@ const en: Dict = {
   "toast.error": "Something went wrong",
 };
 
-const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq }, en: { ...en, ...crmEn, ...docsEn } };
+const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq, ...uiSq }, en: { ...en, ...crmEn, ...docsEn, ...uiEn } };
 
 interface Ctx {
   lang: Lang;
@@ -213,6 +214,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const saved = window.localStorage.getItem("eb.lang") as Lang | null;
     if (saved === "sq" || saved === "en") setLangState(saved);
   }, []);
+  useEffect(() => {
+    if (typeof document !== "undefined") document.documentElement.lang = lang;
+  }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);
     if (typeof window !== "undefined") window.localStorage.setItem("eb.lang", l);

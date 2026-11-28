@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { fmtLongDate, fmtTime } from "@/lib/format";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
@@ -77,14 +78,14 @@ function DashboardPage() {
   const active = leads.filter((l) => OPEN_STAGES.includes(l.stage as LeadStage));
   const maxStage = Math.max(1, ...LEAD_STAGES.map((s) => leads.filter((l) => l.stage === s).length));
   const contactNow = [...view.overdue, ...view.today];
-  const today = new Date().toLocaleDateString(lang === "sq" ? "sq-AL" : "en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const today = fmtLongDate(new Date(), lang);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{t("dash.title")}</h1>
-          <p className="text-sm capitalize text-muted-foreground">{today}</p>
+          <p className="text-sm text-muted-foreground">{today}</p>
         </div>
         <Button onClick={() => setNewOpen(true)}>
           <Plus /> {t("leads.new")}
@@ -197,7 +198,7 @@ function DashboardPage() {
                           <Link to="/leads/$id" params={{ id: c.leads.id }} className="truncate font-medium hover:underline">{c.leads.name}</Link>
                         ) : <span>—</span>}
                         <span className="shrink-0 text-xs text-muted-foreground">
-                          {new Date(c.occurred_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          {fmtTime(c.occurred_at)}
                         </span>
                       </div>
                       <div className="text-xs text-muted-foreground">
@@ -219,7 +220,7 @@ function Stat({ label, value, to, danger }: { label: string; value: number; to: 
   return (
     <Link to={to} className="px-4 py-3 hover:bg-muted/50">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", danger && "text-red-400")}>{value}</div>
+      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", danger && "text-red-700 dark:text-red-400")}>{value}</div>
     </Link>
   );
 }

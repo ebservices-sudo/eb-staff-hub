@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { fmtDate, fmtMoney } from "@/lib/format";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
@@ -30,7 +31,7 @@ function ProposalsListPage() {
     draft: "bg-muted/60 text-muted-foreground border-border",
     sent: "bg-primary/20 text-primary border-primary/30",
     viewed: "bg-accent/20 text-accent border-accent/30",
-    accepted: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
+    accepted: "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
     rejected: "bg-destructive/20 text-destructive border-destructive/30",
   };
 
@@ -89,9 +90,9 @@ function ProposalsListPage() {
                     </div>
                     <div className="text-sm text-muted-foreground mt-0.5 truncate">{p.client}</div>
                     <div className="mt-3 flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{new Date(p.created_at).toLocaleDateString()}</span>
+                      <span className="text-muted-foreground">{fmtDate(p.created_at)}</span>
                       <span className="text-base font-semibold brand-text">
-                        {new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(total)}
+                        {fmtMoney(total)}
                       </span>
                     </div>
                   </div>

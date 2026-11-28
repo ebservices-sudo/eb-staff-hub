@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { fmtDayShort, fmtTime } from "@/lib/format";
+import { displayPhone } from "@/lib/phone";
+import { ContactButtons } from "@/components/contact-buttons";
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -33,7 +36,6 @@ export function FollowUpRow({
   const [when, setWhen] = useState("");
   const done = task.status === "done";
   const bucket = done ? "none" : dueBucket(task.due_at);
-  const locale = lang === "sq" ? "sq-AL" : "en-GB";
 
   const complete = useMutation({
     mutationFn: async () => {
@@ -62,8 +64,8 @@ export function FollowUpRow({
     onError: () => toast.error(t("toast.error")),
   });
 
-  const time = (v: string) => new Date(v).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-  const day = (v: string) => new Date(v).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
+  const time = (v: string) => fmtTime(v);
+  const day = (v: string) => fmtDayShort(v, lang);
   let dueLabel = "—";
   if (done && task.completed_at) dueLabel = `${day(task.completed_at)}, ${time(task.completed_at)}`;
   else if (task.due_at) dueLabel = bucket === "today" ? `${t("fu.preset.today")}, ${time(task.due_at)}` : `${day(task.due_at)}, ${time(task.due_at)}`;
@@ -71,72 +73,80 @@ export function FollowUpRow({
   const lead = task.leads;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-muted/40">
-      <button
-        type="button"
-        title={t("task.complete")}
-        disabled={done || complete.isPending}
-        onClick={() => complete.mutate()}
-        className={cn(
-          "flex h-5 w-5 shrink-0 items-center justify-center rounded-full border",
-          done ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 hover:border-emerald-600 hover:text-emerald-400",
-        )}
-      >
-        <Check className={cn("h-3 w-3", !done && "opacity-0 hover:opacity-100")} />
-      </button>
+    <li className="px-4 py-3 hover:bg-muted/40">
+      <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+        <button
+          type="button"
+          title={t("task.complete")}
+          aria-label={t("task.complete")}
+          disabled={done || complete.isPending}
+          onClick={() => complete.mutate()}
+          className={cn(
+            "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border sm:mt-0",
+            done ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 hover:border-emerald-600 hover:text-emerald-600",
+          )}
+        >
+          <Check className={cn("h-3.5 w-3.5", !done && "opacity-0 hover:opacity-100")} />
+        </button>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          {lead ? (
-            <Link to="/leads/$id" params={{ id: lead.id }} className="font-medium hover:underline">
-              {lead.name}
-            </Link>
-          ) : (
-            <span className="font-medium">{task.title}</span>
-          )}
-          {lead && <span className={cn("text-sm", done ? "text-muted-foreground line-through" : "text-foreground/80")}>{task.title}</span>}
+        <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              {lead ? (
+                <Link to="/leads/$id" params={{ id: lead.id }} className="font-medium hover:underline">
+                  {lead.name}
+                </Link>
+              ) : (
+                <span className="font-medium">{task.title}</span>
+              )}
+              {lead && <span className={cn("text-sm", done ? "text-muted-foreground line-through" : "text-foreground/80")}>{task.title}</span>}
+            </div>
+            <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+              {lead?.contact_person && <span>{lead.contact_person}</span>}
+              {lead?.phone && (
+                <a href={telHref(lead.phone)} className="tabular-nums hover:text-foreground">{displayPhone(lead.phone)}</a>
+              )}
+              {showAssignee && <span>{profileName(profiles, task.assigned_to)}</span>}
+            </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-0">
+            <div className={cn("mr-1 text-sm tabular-nums", bucket === "overdue" ? "font-medium text-destructive" : "text-muted-foreground")}>
+              {bucket === "overdue" && <span className="mr-1.5 rounded bg-destructive/10 px-1.5 py-0.5 text-xs text-destructive">{t("fu.overdue_badge")}</span>}
+              {dueLabel}
+            </div>
+
+            {!done && (
+              <>
+                {lead && <ContactButtons phone={lead.phone} size="sm" />}
+                {lead && (
+                  <Button size="sm" variant="outline" onClick={() => setCallOpen(true)}>
+                    <Phone /> <span className="hidden sm:inline">{t("fu.log_call")}</span><span className="sm:hidden">{t("call.log_short")}</span>
+                  </Button>
+                )}
+                <Popover open={resOpen} onOpenChange={(v) => { setResOpen(v); if (v) setWhen(presetDate("tomorrow")); }}>
+                  <PopoverTrigger asChild>
+                    <Button size="sm" variant="ghost" title={t("fu.reschedule")}>
+                      <CalendarClock /> <span className="hidden sm:inline">{t("fu.reschedule")}</span>
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-80 space-y-3">
+                    <div className="text-sm font-medium">{t("fu.reschedule")}</div>
+                    <FollowUpPicker value={when} onChange={setWhen} allowNone={false} />
+                    <Button size="sm" className="w-full" disabled={!when || reschedule.isPending} onClick={() => reschedule.mutate(when)}>
+                      {t("common.save")}
+                    </Button>
+                  </PopoverContent>
+                </Popover>
+              </>
+            )}
+          </div>
         </div>
-        <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-          {lead?.contact_person && <span>{lead.contact_person}</span>}
-          {lead?.phone && (
-            <a href={telHref(lead.phone)} className="hover:text-foreground">{lead.phone}</a>
-          )}
-          {showAssignee && <span>{profileName(profiles, task.assigned_to)}</span>}
-        </div>
+
+        <Button size="sm" variant="ghost" title={t("task.edit")} aria-label={t("task.edit")} onClick={() => setEditOpen(true)} className="shrink-0">
+          <Pencil />
+        </Button>
       </div>
-
-      <div className={cn("text-sm tabular-nums", bucket === "overdue" ? "font-medium text-red-400" : "text-muted-foreground")}>
-        {bucket === "overdue" && <span className="mr-1.5 rounded bg-red-500/10 px-1.5 py-0.5 text-xs text-red-400">{t("fu.overdue_badge")}</span>}
-        {dueLabel}
-      </div>
-
-      {!done && (
-        <div className="flex items-center gap-1.5">
-          {lead && (
-            <Button size="sm" variant="outline" onClick={() => setCallOpen(true)}>
-              <Phone /> {t("fu.log_call")}
-            </Button>
-          )}
-          <Popover open={resOpen} onOpenChange={(v) => { setResOpen(v); if (v) setWhen(presetDate("tomorrow")); }}>
-            <PopoverTrigger asChild>
-              <Button size="sm" variant="ghost" title={t("fu.reschedule")}>
-                <CalendarClock /> <span className="hidden sm:inline">{t("fu.reschedule")}</span>
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" className="w-80 space-y-3">
-              <div className="text-sm font-medium">{t("fu.reschedule")}</div>
-              <FollowUpPicker value={when} onChange={setWhen} allowNone={false} />
-              <Button size="sm" className="w-full" disabled={!when || reschedule.isPending} onClick={() => reschedule.mutate(when)}>
-                {t("common.save")}
-              </Button>
-            </PopoverContent>
-          </Popover>
-        </div>
-      )}
-
-      <Button size="sm" variant="ghost" title={t("task.edit")} onClick={() => setEditOpen(true)}>
-        <Pencil />
-      </Button>
       <TaskDialog task={task} open={editOpen} onOpenChange={setEditOpen} />
 
       {lead && (
