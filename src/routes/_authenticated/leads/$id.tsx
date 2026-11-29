@@ -1,4 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LeadScorePanel } from "@/components/lead-score-panel";
+import { ScoreBadge } from "@/components/score-badge";
+import type { LeadLite } from "@/lib/lead-intel";
 import { displayPhone } from "@/lib/phone";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -199,7 +202,14 @@ function LeadDetail() {
 
       <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">{lead.name}</h1>
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold sm:text-3xl">
+            {lead.name}
+            <ScoreBadge
+              score={(lead as { lead_score?: number | null }).lead_score}
+              tier={(lead as { lead_tier?: string | null }).lead_tier}
+              size="md"
+            />
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {[lead.industry, lead.address, lead.contact_person].filter(Boolean).join(" · ") || "—"}
           </p>
@@ -241,6 +251,8 @@ function LeadDetail() {
           </Button>
         </div>
       </div>
+
+      <LeadScorePanel lead={lead as unknown as LeadLite} />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-6">

@@ -14,6 +14,7 @@ import {
   Phone,
   Plus,
   Receipt,
+  Gauge,
   ScanSearch,
   Search,
   Sun,
@@ -108,7 +109,12 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     { to: "/proposals", label: t("nav.proposals"), icon: FileText },
     { to: "/contracts", label: t("nav.contracts"), icon: FileSignature },
   ];
-  const admin: NavItem[] = isOwner ? [{ to: "/team", label: t("nav.team"), icon: UsersRound }] : [];
+  const admin: NavItem[] = isOwner
+    ? [
+        { to: "/team", label: t("nav.team"), icon: UsersRound },
+        { to: "/lead-score", label: t("nav.lead_score"), icon: Gauge },
+      ]
+    : [];
   const sections = [
     { items: work },
     { label: t("nav.documents"), items: docs },

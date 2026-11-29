@@ -3,7 +3,7 @@
 Status (live on main):
 - **Done:** design system, layout, login, mobile navigation, search (Ctrl/⌘+K), quick add, PWA, EU dates; Çmimorja (per-client price list + PDF, editable prices, website 350 €); proposals saved from the Çmimorja with status timeline, edit, delete; contracts in the new design with edit/delete and the price fix; Gjej biznese (OpenStreetMap) with lead quality; dark mode remembered per user.
 - **Blocked on database access:** roles/invitations, new lead statuses, services table, AI features, public links, and **Phase 11 (Lead Score)** below.
-- **Phase 11 is waiting for your OK.**
+- **Phase 11 (Lead Score) is built** and live in the code; it switches on once the migration and the server function are applied in Lovable Cloud and the keys are added (see README).
 
 Change of plan (your call): no localhost review; work goes straight to `main` on GitHub.
 
@@ -144,7 +144,7 @@ Behaviour:
 
 ---
 
-## Phase 11: Lead Score ("Analizo") — waiting for your OK
+## Phase 11: Lead Score ("Analizo") — built; waiting to be switched on
 
 **Goal:** open a lead, press **Analizo**, and in about 20 seconds see what's holding the business back online, how we'd help them get more clients, and a 0–100 score that says who to call first. For us only.
 
@@ -247,10 +247,12 @@ For this I need: database access (see below), the keys above, and one approval s
 5. **Does the score work?** A dashboard of win rate by Hot/Warm/Cold. If Hot doesn't win more, we tune the weights.
 6. **Objection log:** after a call, tick which objection came up; the pitch learns which ones are common in each niche.
 
-### Blocking: database access
-Everything above needs Supabase (Edge Functions, secrets, new tables). I still don't know where your database is:
-- **Your own Supabase account** (you log in at supabase.com and see the project): give me an access token through the secure form, and I deploy the functions and tables.
-- **Lovable Cloud** (you never made a Supabase account): we first move the database to a free Supabase project of your own. I'll guide you; about half a day, and your data is copied over unchanged.
+### Status
+- Built: scoring engine, Edge Function `lead-intel`, migration, lead panel, badges + score sorting in the list and
+  pipeline, settings page with live preview and recalculation, "Analizo të gjitha" with cost cap, pitch → Çmimore.
+- Tested with simulated API answers (whole flow, Google picker, Instagram confirm, "not set up" state).
+- **Not yet tested on real leads**: needs the migration + function applied in Lovable Cloud and the three keys.
+- The database is on **Lovable Cloud** (confirmed in the original brief), so activation goes through Lovable: see README → "Turning it on".
 
 ## Expected running costs (estimates, verified in phases 6 and 8)
 - **Claude Sonnet 5.5**: $2 per million input tokens, $10 per million output tokens.

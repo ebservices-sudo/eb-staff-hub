@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { ScoreBadge } from "@/components/score-badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +50,14 @@ function PipelinePage() {
       <h1 className="text-2xl font-semibold">{t("pipe.title")}</h1>
       <div className="flex gap-4 overflow-x-auto pb-4">
         {LEAD_STAGES.map((stage) => {
-          const items = leads.filter((l) => l.stage === stage);
+          // Hottest leads first in every column.
+          const items = leads
+            .filter((l) => l.stage === stage)
+            .sort(
+              (a, b) =>
+                ((b as { lead_score?: number | null }).lead_score ?? -1) -
+                ((a as { lead_score?: number | null }).lead_score ?? -1),
+            );
           const total = items.reduce((a, l) => a + Number(l.deal_value), 0);
           return (
             <div
@@ -77,7 +85,13 @@ function PipelinePage() {
                     onDragStart={() => setDragging(l.id)}
                     className="block rounded-lg border border-border bg-muted/60 p-3 hover:bg-muted transition cursor-grab active:cursor-grabbing"
                   >
-                    <div className="text-sm font-medium truncate">{l.name}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-medium truncate">{l.name}</div>
+                      <ScoreBadge
+                        score={(l as { lead_score?: number | null }).lead_score}
+                        tier={(l as { lead_tier?: string | null }).lead_tier}
+                      />
+                    </div>
                     <div className="text-xs text-muted-foreground truncate">{l.clinic || l.industry || "—"}</div>
                     <div className="mt-2 flex items-center justify-between gap-2">
                       <span className="text-xs">{fmtCurrency(Number(l.deal_value), lang)}</span>

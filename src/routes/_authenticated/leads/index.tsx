@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { ScoreBadge } from "@/components/score-badge";
 import { EmptyState, ListSkeleton } from "@/components/page";
 import { displayPhone } from "@/lib/phone";
 import { ContactButtons } from "@/components/contact-buttons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Phone, Plus, Search, Trash2, Users } from "lucide-react";
+import { Gauge, Phone, Plus, Search, Trash2, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { useRole } from "@/lib/use-role";
@@ -31,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/leads/")({
   component: LeadsPage,
 });
 
-type SortKey = "newest" | "name" | "next" | "last";
+type SortKey = "score" | "newest" | "name" | "next" | "last";
 type FollowFilter = "all" | "overdue" | "none";
 
 function LeadsPage() {
@@ -44,7 +45,7 @@ function LeadsPage() {
   const [industry, setIndustry] = useState("all");
   const [owner, setOwner] = useState("all");
   const [follow, setFollow] = useState<FollowFilter>("all");
-  const [sort, setSort] = useState<SortKey>("newest");
+  const [sort, setSort] = useState<SortKey>("score");
   const [selected, setSelected] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [callLead, setCallLead] = useState<Lead | null>(null);
@@ -84,6 +85,12 @@ function LeadsPage() {
         case "name": return a.name.localeCompare(b.name);
         case "next": return (a.next_action_at ?? far).localeCompare(b.next_action_at ?? far);
         case "last": return (b.last_contacted_at ?? "").localeCompare(a.last_contacted_at ?? "");
+        case "score": {
+          // Hottest first; leads without a score go below, newest first.
+          const sa = (a as { lead_score?: number | null }).lead_score ?? -1;
+          const sb = (b as { lead_score?: number | null }).lead_score ?? -1;
+          return sb - sa || b.created_at.localeCompare(a.created_at);
+        }
         default: return b.created_at.localeCompare(a.created_at);
       }
     });
@@ -123,9 +130,18 @@ function LeadsPage() {
           <h1 className="text-2xl font-semibold">{t("leads.title")}</h1>
           <p className="text-sm text-muted-foreground">{filtered.length} / {leads.length}</p>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <Plus /> {t("leads.new")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isOwner && (
+            <Button variant="outline" asChild>
+              <Link to="/lead-score">
+                <Gauge /> Analizo të gjitha
+              </Link>
+            </Button>
+          )}
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> {t("leads.new")}
+          </Button>
+        </div>
       </div>
       <LeadFormDialog open={open} onOpenChange={setOpen} onCreated={(id) => navigate({ to: "/leads/$id", params: { id } })} />
 
@@ -172,7 +188,7 @@ function LeadsPage() {
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
           <SelectTrigger className="w-[170px] bg-card sm:ml-auto"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {(["newest", "name", "next", "last"] as SortKey[]).map((s) => (
+            {(["score", "newest", "name", "next", "last"] as SortKey[]).map((s) => (
               <SelectItem key={s} value={s}>{t(`leads.sort.${s}`)}</SelectItem>
             ))}
           </SelectContent>
@@ -230,6 +246,7 @@ function LeadsPage() {
                   <Link to="/leads/$id" params={{ id: l.id }} className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">{l.name}</span>
+                      <ScoreBadge score={(l as { lead_score?: number | null }).lead_score} tier={(l as { lead_tier?: string | null }).lead_tier} />
                       <span className={cn("shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium", stageColor[l.stage])}>
                         {t(`lstage.${l.stage}`)}
                       </span>
@@ -285,7 +302,10 @@ function LeadsPage() {
                       />
                     </td>
                     <td className="px-3 py-2.5">
-                      <Link to="/leads/$id" params={{ id: l.id }} className="font-medium hover:underline">{l.name}</Link>
+                      <div className="flex items-center gap-2">
+                        <Link to="/leads/$id" params={{ id: l.id }} className="font-medium hover:underline">{l.name}</Link>
+                        <ScoreBadge score={(l as { lead_score?: number | null }).lead_score} tier={(l as { lead_tier?: string | null }).lead_tier} />
+                      </div>
                       <div className="text-xs text-muted-foreground">{[l.industry, l.address].filter(Boolean).join(" · ") || "—"}</div>
                     </td>
                     <td className="px-3 py-2.5">

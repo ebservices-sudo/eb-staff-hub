@@ -97,7 +97,17 @@ function CmimorePage() {
     }
     const id = params.get("lead");
     setLeadId(id);
-    setOffer(loadDraft(id) ?? emptyOffer("", id));
+    let start = loadDraft(id) ?? emptyOffer("", id);
+    // ?services=a,b comes from the Lead Score pitch: start with the suggested package.
+    const suggested = (params.get("services") ?? "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter((x) => SERVICES.some((s) => s.id === x));
+    if (suggested.length) {
+      start = { ...start, lines: [] };
+      for (const sid of suggested) start = toggleService(start, sid);
+    }
+    setOffer(start);
     setReady(true);
   }, []);
 
