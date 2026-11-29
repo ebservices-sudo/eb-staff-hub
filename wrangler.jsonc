@@ -1,0 +1,6 @@
+// Cloudflare Workers settings. Nitro merges this into the config it generates at build time
+// (.output/server/wrangler.json), so only the name and runtime flags are set here.
+{
+  "name": "eb-staff-hub",
+  "compatibility_flags": ["nodejs_compat"]
+}

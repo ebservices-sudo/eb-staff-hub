@@ -3,7 +3,8 @@
 Internal CRM of EB Services (Digital Growth Solutions): leads, calls, follow-ups, the price list (Çmimorja),
 proposals, contracts, the business finder and Lead Score. Albanian first, English toggle.
 
-- **Live:** https://eb-staff-hub.netlify.app (built from `main`)
+- **Hosting:** Cloudflare Workers (free), built from `main` (`npm run build` → `npx wrangler deploy`; config in
+  `wrangler.jsonc`). The old Netlify site (https://eb-staff-hub.netlify.app) is being retired.
 - **Stack:** TanStack Start (React 19), Tailwind 4, shadcn/ui, Supabase (on Lovable Cloud)
 - **Plan and status:** [`PLAN.md`](PLAN.md) · original Lovable brief: [`docs/original-brief.md`](docs/original-brief.md)
 
@@ -14,7 +15,7 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Production build for Netlify: `NITRO_PRESET=netlify npm run build` (set in `netlify.toml`).
+Production build for Cloudflare: `npm run build` (default target), then `npx wrangler deploy`.
 
 ## Where things are
 
