@@ -1,6 +1,9 @@
 # EB Staff Hub: upgrade plan
 
-Status: **Phase 2, part 1 done** (design system, new layout, login, mobile navigation, search, quick add, PWA). Parts that need database changes (roles, invitations, profile fields, activity log) wait for database access.
+Status (live on main):
+- **Done:** design system, layout, login, mobile navigation, search (Ctrl/⌘+K), quick add, PWA, EU dates; Çmimorja (per-client price list + PDF, editable prices, website 350 €); proposals saved from the Çmimorja with status timeline, edit, delete; contracts in the new design with edit/delete and the price fix; Gjej biznese (OpenStreetMap) with lead quality; dark mode remembered per user.
+- **Blocked on database access:** roles/invitations, new lead statuses, services table, AI features, public links, and **Phase 11 (Lead Score)** below.
+- **Phase 11 is waiting for your OK.**
 
 Change of plan (your call): no localhost review; work goes straight to `main` on GitHub.
 
@@ -140,6 +143,114 @@ Behaviour:
 - Add the new address to Supabase's allowed login URLs, test, then turn off the Netlify site so it stops using credits.
 
 ---
+
+## Phase 11: Lead Score ("Analizo") — waiting for your OK
+
+**Goal:** open a lead, press **Analizo**, and in about 20 seconds see what's holding the business back online, how we'd help them get more clients, and a 0–100 score that says who to call first. For us only.
+
+### How it runs
+- One Supabase Edge Function, `lead-intel`, does each step on the server with the secret keys. The browser calls it step by step, so the step list is live and you can answer questions halfway (pick the right Google match, confirm the Instagram handle):
+  `Google ✓ → Website ✓ → Instagram ✓ → Pikët ✓ → Pitch ✓`
+- Each step can end as ✓ done, ✕ failed, or **"nuk u kontrollua"** (not checked). Not checked is never treated as a weakness and scores 0 points.
+- Steps run in parallel where possible (Google + website + PageSpeed), so the target is about 20 s. PageSpeed is the slowest; after 40 s it is marked "nuk u kontrollua" instead of blocking the rest.
+- Results are kept 7 days ("Ri-analizo" forces a fresh run). Every API call is logged with its cost.
+
+### What gets checked (official APIs only)
+| Source | API | What we read |
+|---|---|---|
+| Google Business | Places API (New): Text Search, then Place Details | rating, review count, photo count, opening hours, website, phone, open/closed status, Maps link. Profile counts as **complete** with hours + phone + website + ≥10 photos. With several matches you pick one; the choice is saved on the lead (`google_place_id`) so it's never asked again. |
+| Website | PageSpeed Insights API (mobile) | speed score, mobile-friendly (viewport, tap targets), **Meta Pixel installed** (seen in the page's network requests, which is official data, not scraping) |
+| Website | one normal page request, like a visitor opening the homepage | call link, WhatsApp link, booking button or form, links to Instagram/Facebook. **Your OK needed:** this reads only the business's own homepage, once per analysis. Without it, contact/booking detection is "nuk u kontrollua". |
+| Website = social link | rule | flagged when the "website" is only Facebook / Instagram / Linktree / similar |
+| Instagram | Graph API Business Discovery (via our EB Services account) | followers, posts per month, last post date, engagement rate (average likes + comments of the last 12 posts ÷ followers). Handle taken from the lead, else found on the website; **you confirm it** before it's used. Only works for Business/Creator accounts; for personal or private ones it shows "nuk u kontrollua". |
+| Meta ads | manual | field **Po / Jo / Nuk dihet** + button to Meta Ad Library for this business (the API doesn't reliably cover Kosovo) |
+
+### Scoring (in code, explainable, tunable)
+Two scores, each 0–100:
+- **NEED**: how much we can help them grow.
+- **FIT**: a good client for us (popular, in our niches, can pay).
+
+Combined: `score = NEED × 0.5 + FIT × 0.5` → **Hot ≥ 70 · Warm 45–69 · Cold < 45**. Extra rule: if FIT < 30, the lead can't be Hot (a needy business that can't pay isn't a priority).
+
+Default rules (all weights and thresholds editable in **Cilësimet → Pikët e lead-it**):
+
+| NEED rule | Points | FIT rule | Points |
+|---|---|---|---|
+| No website | 25 | Core niche (dental, aesthetic, polyclinic/lab) | 25 |
+| "Website" is only a social/Linktree link | 20 | Other target niche (physio, chiro, vet, rent a car, fitness) | 15 |
+| Slow on mobile (PageSpeed < 50) | 10 | ≥ 100 Google reviews | 20 |
+| Medium speed (50–69) | 5 | 40–99 reviews | 12 |
+| No call/WhatsApp/booking button | 10 | 15–39 reviews | 6 |
+| No Meta Pixel (has a website) | 8 | Rating ≥ 4.5 | 8 |
+| < 20 Google reviews | 10 | Several locations | 10 |
+| Rating < 4.2 | 5 | Instagram ≥ 2,000 followers | 8 |
+| Google profile incomplete | 8 | Instagram 500–1,999 followers | 4 |
+| No Instagram business account | 10 | Already runs Meta ads (they spend) | 8 |
+| Last Instagram post > 30 days ago | 10 | Own-domain website (they invested) | 6 |
+| < 4 posts per month | 6 | Complete Google profile | 5 |
+| Engagement < 1% | 4 | Business closed (Google) | FIT = 0 |
+| Not running Meta ads | 8 | | |
+
+- Each score = points earned ÷ points possible **among the rules that could be checked**. So missing data neither helps nor hurts, and a coverage line shows e.g. "3 nga 4 burime u kontrolluan".
+- "Pse ky score" lists every rule, fired or not, with its points, and unchecked ones as "nuk u kontrollua · 0".
+- The same scoring code runs in the browser (live preview when you change weights) and on the server (batch).
+
+### The pitch (Claude API, `claude-sonnet-5-5`)
+Claude gets only the collected facts, each with an id (e.g. `google.reviews = 12`), plus our catalog and terms. It returns structured JSON:
+- **1–3 services** that would grow them most. Each has a short reason that **must cite fact ids**, and a suggested package with prices from our catalog.
+- **WhatsApp opener** (button "Hap në WhatsApp" with the text filled in) and a **30-second call opener**.
+- **The 2 most likely objections**, each with an answer.
+
+Guards in code: a reason citing a fact id that doesn't exist is dropped; a service not in the catalog is dropped; prices are always recalculated from the catalog, so Claude can't invent facts, services or prices. Albanian by default; English is the default when the phone isn't +383, and there's a toggle.
+
+### Across the CRM
+- Score badge (e.g. **82 Hot**) on lead cards, the leads list and the pipeline; sort by score so the hottest are on top.
+- **Analizo të gjitha** (owners): analyzes leads without a score, with a cost cap you set per run (default 5 $). It skips leads with an unclear Google match and puts them in a "duhet zgjedhur" list.
+- **Ri-analizo** button; results cached 7 days; API cost logged per lead and per month.
+
+### Database (additive only — existing data untouched)
+- `lead_analyses`: one row per run, with facts, rules, scores, pitch, cost, steps and expiry. History is kept.
+- `leads`: new empty columns `google_place_id`, `instagram_handle`, `meta_ads` (po/jo/nuk dihet), `lead_score`, `lead_tier`, `scored_at`. Nothing existing is changed.
+- `scoring_settings`: one row of weights and thresholds; owners can edit.
+- `api_usage_log`: provider, units, cost per call.
+- RLS on all of them: the team reads, owners change settings, only the Edge Function writes costs.
+
+### Cost per analysis (estimates; checked against real billing during testing)
+| | ≈ per lead |
+|---|---|
+| Google Places (search + details) | 0.04–0.06 $ (Google's free monthly allowance may cover our volume) |
+| PageSpeed | free |
+| Instagram Graph | free |
+| Claude pitch (≈ 4k tokens in, 1.5k out) | ≈ 0.02 $ |
+| **Total** | **≈ 0.06–0.08 $** · all ~60 leads ≈ 5 $ |
+
+### Keys you need and where they go
+All of them go into **Supabase → Project Settings → Edge Functions → Secrets**. Never into the website, Netlify, or chat.
+
+1. **Google** (`GOOGLE_API_KEY`): console.cloud.google.com → new project "EB Staff Hub" → add a billing account (Places requires one; set a budget alert of e.g. 10 $) → **APIs & Services → Library**, enable **Places API (New)** and **PageSpeed Insights API** → **Credentials → Create API key** → restrict it to those two APIs.
+2. **Meta / Instagram** (`META_ACCESS_TOKEN`, `META_IG_USER_ID`):
+   - the EB Services Instagram set as a **Business** account and linked to the EB Services Facebook Page;
+   - developers.facebook.com → **Create app** (type Business);
+   - in **Business Settings → System users**, create a system user, give it the Page and the Instagram account, and generate a token with `instagram_basic`, `pages_show_list`, `pages_read_engagement`, `business_management` (this kind of token doesn't expire). Meta changes these permission names now and then, so I'll confirm the exact list with you during setup.
+   - I look up `META_IG_USER_ID` with the token.
+3. **Anthropic** (`ANTHROPIC_API_KEY`): console.anthropic.com → API Keys → create; set a monthly spend limit (e.g. 20 $) under Billing.
+
+### Testing (before I call it done)
+On 5 real leads from our list, I compare every fact shown with the raw API answers, and you confirm the Google rating/reviews against Google Maps (my network can't open Google Maps). I report anything that didn't match.
+For this I need: database access (see below), the keys above, and one approval so my session can reach our Supabase project.
+
+### Ideas to make it sell better (tell me which you want)
+1. **"Thirr së pari" on the dashboard:** today's call list = Hot/Warm leads ordered by score and days since last contact, with the WhatsApp/call opener one tap away.
+2. **Pitch → Çmimore in one click:** the suggested package opens the Çmimorja prefilled, so the offer is ready during the call.
+3. **What changed since last time:** on re-analysis, show differences ("tani ka website", "+40 recensione") as a reason to call again.
+4. **Score in Gjej biznese:** analyze a found business before adding it, so only Hot/Warm ones become leads.
+5. **Does the score work?** A dashboard of win rate by Hot/Warm/Cold. If Hot doesn't win more, we tune the weights.
+6. **Objection log:** after a call, tick which objection came up; the pitch learns which ones are common in each niche.
+
+### Blocking: database access
+Everything above needs Supabase (Edge Functions, secrets, new tables). I still don't know where your database is:
+- **Your own Supabase account** (you log in at supabase.com and see the project): give me an access token through the secure form, and I deploy the functions and tables.
+- **Lovable Cloud** (you never made a Supabase account): we first move the database to a free Supabase project of your own. I'll guide you; about half a day, and your data is copied over unchanged.
 
 ## Expected running costs (estimates, verified in phases 6 and 8)
 - **Claude Sonnet 5.5**: $2 per million input tokens, $10 per million output tokens.
