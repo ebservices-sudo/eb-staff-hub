@@ -122,7 +122,16 @@ function FinderPage() {
     abortRef.current = controller;
     setLoading(true);
     try {
-      const data = await findBusinesses(niche, city, radius, controller.signal);
+      // The map servers are often slow on the first request and fast on the second,
+      // so one failed attempt is retried automatically.
+      let data: FoundBusiness[];
+      try {
+        data = await findBusinesses(niche, city, radius, controller.signal);
+      } catch (e) {
+        if (controller.signal.aborted) throw e;
+        toast.message("Serverët e hartës janë të ngadaltë. Po provoj edhe një herë…");
+        data = await findBusinesses(niche, city, radius, controller.signal);
+      }
       setResults(data);
       try {
         localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
