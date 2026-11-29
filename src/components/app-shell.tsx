@@ -1,4 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { FEATURES } from "@/lib/features";
 import { useQuery } from "@tanstack/react-query";
 import {
   BellRing,
@@ -112,7 +113,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const admin: NavItem[] = isOwner
     ? [
         { to: "/team", label: t("nav.team"), icon: UsersRound },
-        { to: "/lead-score", label: t("nav.lead_score"), icon: Gauge },
+        ...(FEATURES.leadScore ? [{ to: "/lead-score", label: t("nav.lead_score"), icon: Gauge }] : []),
       ]
     : [];
   const sections = [

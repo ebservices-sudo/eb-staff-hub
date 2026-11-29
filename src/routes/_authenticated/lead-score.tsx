@@ -1,4 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { FEATURES } from "@/lib/features";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -27,6 +28,9 @@ import {
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/lead-score")({
+  beforeLoad: () => {
+    if (!FEATURES.leadScore) throw redirect({ to: "/leads" });
+  },
   head: () => ({ meta: [{ title: "Pikët e lead-it · EB Staff Hub" }] }),
   component: LeadScoreSettings,
 });

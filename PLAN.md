@@ -3,7 +3,7 @@
 Status (live on main):
 - **Done:** design system, layout, login, mobile navigation, search (Ctrl/⌘+K), quick add, PWA, EU dates; Çmimorja (per-client price list + PDF, editable prices, website 350 €); proposals saved from the Çmimorja with status timeline, edit, delete; contracts in the new design with edit/delete and the price fix; Gjej biznese (OpenStreetMap) with lead quality; dark mode remembered per user.
 - **Blocked on database access:** roles/invitations, new lead statuses, services table, AI features, public links, and **Phase 11 (Lead Score)** below.
-- **Phase 11 (Lead Score) is built** and live in the code; it switches on once the migration and the server function are applied in Lovable Cloud and the keys are added (see README).
+- **Phase 11 (Lead Score) is built but switched OFF** (`src/lib/features.ts`). It now runs fully free (no paid keys: PageSpeed without a key, Google/Instagram facts typed in by hand, pitch written by rules in code). It is switched on only after the database is moved off Lovable Cloud and it is tested end to end.
 
 Change of plan (your call): no localhost review; work goes straight to `main` on GitHub.
 
@@ -144,7 +144,7 @@ Behaviour:
 
 ---
 
-## Phase 11: Lead Score ("Analizo") — built; waiting to be switched on
+## Phase 11: Lead Score ("Analizo") — built, switched off
 
 **Goal:** open a lead, press **Analizo**, and in about 20 seconds see what's holding the business back online, how we'd help them get more clients, and a 0–100 score that says who to call first. For us only.
 

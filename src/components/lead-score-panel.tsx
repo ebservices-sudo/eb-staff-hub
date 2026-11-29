@@ -65,6 +65,7 @@ export function LeadScorePanel({ lead }: { lead: LeadLite }) {
     query: string;
     resolve: (id: string | null) => void;
   } | null>(null);
+  const [manual, setManual] = useState<"google" | "instagram" | null>(null);
   const [igAsk, setIgAsk] = useState<{
     suggestions: string[];
     resolve: (h: string | "none" | null) => void;
@@ -151,6 +152,30 @@ export function LeadScorePanel({ lead }: { lead: LeadLite }) {
     toast.success("U ruajt.");
   }
 
+  /** Free mode: facts typed in from Google Maps / Instagram. Re-scores and rewrites the pitch. */
+  async function applyManual(next: LeadFacts) {
+    setRunning(true);
+    try {
+      const p = await intel<PitchResult>("pitch", { leadId: lead.id, facts: next, lang });
+      const saved = await intel<{ analysis: Analysis }>("save", {
+        leadId: lead.id,
+        facts: next,
+        pitch: p,
+        lang,
+        costUsd: Number(analysis?.cost_usd ?? 0) + (p.cost ?? 0),
+      });
+      qc.setQueryData(["lead-analysis", lead.id], saved.analysis);
+      qc.invalidateQueries({ queryKey: ["leads"] });
+      qc.invalidateQueries({ queryKey: ["lead", lead.id] });
+      toast.success("U ruajt dhe pikët u rillogaritën.");
+    } catch (e) {
+      toast.error(`Nuk u ruajt: ${(e as Error).message}`);
+    } finally {
+      setRunning(false);
+      setManual(null);
+    }
+  }
+
   /** For leads scored in a batch: write the pitch from the saved facts (no Google/Instagram cost). */
   async function writePitch() {
     if (!analysis) return;
@@ -230,10 +255,13 @@ export function LeadScorePanel({ lead }: { lead: LeadLite }) {
 
       <div className="space-y-5 p-4 sm:p-5">
         {missingKeys.length > 0 && (
-          <p className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-900 dark:text-amber-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            Mungojnë çelësat për: {missingKeys.join(", ")}. Këto pjesë do të dalin "nuk u
-            kontrollua".
+          <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+            <strong className="text-foreground">Mënyra falas.</strong>{" "}
+            {!status.data?.google &&
+              "Të dhënat nga Google Maps i plotësoni vetë (butoni te Faktet). "}
+            {!status.data?.instagram && "Edhe Instagram-in. "}
+            {!status.data?.claude && "Pitch-i shkruhet nga rregullat tona, pa kosto. "}
+            Website-i kontrollohet vetë.
           </p>
         )}
 
@@ -261,7 +289,12 @@ export function LeadScorePanel({ lead }: { lead: LeadLite }) {
                 Pitch-i nuk u shkrua ({pitch.reason ?? "nuk u kontrollua"}).
               </p>
             )}
-            <FactsGrid facts={facts} lead={lead} onMetaAds={setMetaAds} />
+            <FactsGrid
+              facts={facts}
+              lead={lead}
+              onMetaAds={setMetaAds}
+              onEdit={analysis && !running ? setManual : undefined}
+            />
             <WhyScore rules={result.rules} />
             {analysis && !running && (
               <p className="text-xs text-muted-foreground">
@@ -274,6 +307,24 @@ export function LeadScorePanel({ lead }: { lead: LeadLite }) {
         )}
       </div>
 
+      {analysis && (
+        <ManualGoogle
+          open={manual === "google"}
+          lead={lead}
+          facts={analysis.facts}
+          onClose={() => setManual(null)}
+          onSave={applyManual}
+        />
+      )}
+      {analysis && (
+        <ManualInstagram
+          open={manual === "instagram"}
+          lead={lead}
+          facts={analysis.facts}
+          onClose={() => setManual(null)}
+          onSave={applyManual}
+        />
+      )}
       <GooglePicker
         state={googlePick}
         onDone={(id) => {
@@ -541,10 +592,12 @@ function FactsGrid({
   facts,
   lead,
   onMetaAds,
+  onEdit,
 }: {
   facts: LeadFacts;
   lead: LeadLite;
   onMetaAds: (v: MetaAds) => void;
+  onEdit?: (which: "google" | "instagram") => void;
 }) {
   const g = facts.google;
   const w = facts.website;
@@ -580,6 +633,16 @@ function FactsGrid({
             <p className="text-sm text-muted-foreground">
               {g.status === "not_found" ? "Nuk u gjet në Google Maps." : "Nuk u kontrollua."}
             </p>
+          )}
+          {onEdit && (g.status !== "ok" || g.source === "manual") && (
+            <button
+              onClick={() => onEdit("google")}
+              className="mt-2 text-xs font-medium text-primary hover:underline"
+            >
+              {g.source === "manual"
+                ? "Ndrysho të dhënat nga Google Maps"
+                : "Plotëso nga Google Maps (falas)"}
+            </button>
           )}
         </div>
 
@@ -666,6 +729,16 @@ function FactsGrid({
                   ? "Nuk ka Instagram."
                   : "Nuk u kontrollua."}
             </p>
+          )}
+          {onEdit && (ig.status !== "ok" || ig.source === "manual") && (
+            <button
+              onClick={() => onEdit("instagram")}
+              className="mt-2 text-xs font-medium text-primary hover:underline"
+            >
+              {ig.source === "manual"
+                ? "Ndrysho të dhënat nga Instagram"
+                : "Plotëso nga Instagram (falas)"}
+            </button>
           )}
         </div>
 
@@ -851,6 +924,266 @@ function InstagramConfirm({
           <Button disabled={!text.trim()} onClick={() => onDone(text.trim().toLowerCase())}>
             Konfirmo
           </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Free mode: the numbers from the business's Google Maps profile, typed in by hand. */
+function ManualGoogle({
+  open,
+  lead,
+  facts,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  lead: LeadLite;
+  facts: LeadFacts;
+  onClose: () => void;
+  onSave: (f: LeadFacts) => void;
+}) {
+  const g = facts.google;
+  const [found, setFound] = useState(true);
+  const [rating, setRating] = useState("");
+  const [reviews, setReviews] = useState("");
+  const [photos10, setPhotos10] = useState(false);
+  const [hours, setHours] = useState(false);
+  const [site, setSite] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setFound(g.status !== "not_found");
+    setRating(g.rating != null ? String(g.rating) : "");
+    setReviews(g.reviews != null ? String(g.reviews) : "");
+    setPhotos10((g.photos ?? 0) >= 10);
+    setHours(!!g.hasHours);
+    setSite(!!g.websiteUri);
+  }, [open, g]);
+  const mapsSearch = `https://www.google.com/maps/search/${encodeURIComponent([lead.name, lead.address].filter(Boolean).join(" "))}`;
+
+  function save() {
+    let next: LeadFacts;
+    if (!found) {
+      next = { ...facts, google: { status: "not_found", source: "manual" } };
+    } else {
+      const r = Number(rating.replace(",", "."));
+      const n = Number(reviews.replace(/\D/g, ""));
+      const google = {
+        status: "ok" as const,
+        source: "manual" as const,
+        rating: rating.trim() && Number.isFinite(r) ? r : null,
+        reviews: reviews.trim() && Number.isFinite(n) ? n : null,
+        photos: photos10 ? 10 : 0,
+        hasHours: hours,
+        websiteUri: site ? "po" : null,
+        phone: lead.phone,
+        mapsUrl: mapsSearch,
+        complete: hours && !!lead.phone && site && photos10,
+      };
+      next = { ...facts, google };
+    }
+    // No website on the lead and none on Google → confirmed "no website".
+    if (!lead.website?.trim() && !next.website.kind && found && !site) {
+      next = { ...next, website: { status: "ok", kind: "none", url: null } };
+    }
+    onSave(next);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Të dhënat nga Google Maps</DialogTitle>
+          <DialogDescription>
+            Hapni profilin në Google Maps dhe kopjoni këto. Falas, pa çelës.
+          </DialogDescription>
+        </DialogHeader>
+        <a
+          href={mapsSearch}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
+          <ExternalLink className="h-4 w-4" /> Kërko "{lead.name}" në Google Maps
+        </a>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!found} onChange={(e) => setFound(!e.target.checked)} />
+          Nuk gjendet në Google Maps
+        </label>
+        {found && (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="space-y-1 text-sm">
+                <span className="text-muted-foreground">Vlerësimi (p.sh. 4,7)</span>
+                <Input
+                  inputMode="decimal"
+                  value={rating}
+                  onChange={(e) => setRating(e.target.value)}
+                />
+              </label>
+              <label className="space-y-1 text-sm">
+                <span className="text-muted-foreground">Recensione</span>
+                <Input
+                  inputMode="numeric"
+                  value={reviews}
+                  onChange={(e) => setReviews(e.target.value)}
+                />
+              </label>
+            </div>
+            {(
+              [
+                [hours, setHours, "Ka oraret e punës"],
+                [site, setSite, "Ka website në profil"],
+                [photos10, setPhotos10, "Ka 10 ose më shumë foto"],
+              ] as const
+            ).map(([v, set, label]) => (
+              <label key={label} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={v} onChange={(e) => set(e.target.checked)} />
+                {label}
+              </label>
+            ))}
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Anulo
+          </Button>
+          <Button onClick={save}>Ruaj</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Free mode: the numbers from the business's Instagram profile, typed in by hand. */
+function ManualInstagram({
+  open,
+  lead,
+  facts,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  lead: LeadLite;
+  facts: LeadFacts;
+  onClose: () => void;
+  onSave: (f: LeadFacts) => void;
+}) {
+  const ig = facts.instagram;
+  const [kind, setKind] = useState<"ok" | "no_account" | "not_business">("ok");
+  const [handle, setHandle] = useState("");
+  const [followers, setFollowers] = useState("");
+  const [posts30, setPosts30] = useState("");
+  const [last, setLast] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    setKind(ig.status === "no_account" || ig.status === "not_business" ? ig.status : "ok");
+    setHandle(ig.handle ?? lead.instagram_handle ?? facts.website.instagramHandles?.[0] ?? "");
+    setFollowers(ig.followers != null ? String(ig.followers) : "");
+    setPosts30(ig.postsLast30 != null ? String(ig.postsLast30) : "");
+    setLast(ig.lastPostAt ? ig.lastPostAt.slice(0, 10) : "");
+  }, [open, ig, lead.instagram_handle, facts.website.instagramHandles]);
+
+  function save() {
+    const h = handle.replace(/^@/, "").trim().toLowerCase() || null;
+    if (kind !== "ok")
+      return onSave({ ...facts, instagram: { status: kind, source: "manual", handle: h } });
+    const n = (v: string) =>
+      v.trim() && Number.isFinite(Number(v.replace(/\D/g, "")))
+        ? Number(v.replace(/\D/g, ""))
+        : null;
+    onSave({
+      ...facts,
+      instagram: {
+        status: "ok",
+        source: "manual",
+        handle: h,
+        followers: n(followers),
+        postsLast30: n(posts30),
+        lastPostAt: last ? `${last}T12:00:00Z` : null,
+        engagement: null,
+      },
+    });
+  }
+
+  const profile = handle.trim()
+    ? `https://instagram.com/${handle.replace(/^@/, "").trim()}`
+    : `https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(lead.name)}`;
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Të dhënat nga Instagram</DialogTitle>
+          <DialogDescription>Hapni profilin dhe kopjoni këto. Falas, pa çelës.</DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["ok", "Ka Instagram"],
+              ["not_business", "Llogari private/personale"],
+              ["no_account", "Nuk ka Instagram"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setKind(v)}
+              className={cn(
+                "rounded-full border px-3 py-1 text-sm",
+                kind === v && "border-primary bg-primary text-primary-foreground",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {kind !== "no_account" && (
+          <label className="space-y-1 text-sm">
+            <span className="text-muted-foreground">Emri në Instagram</span>
+            <Input
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              placeholder="emri_ne_instagram"
+            />
+          </label>
+        )}
+        <a
+          href={profile}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+        >
+          <ExternalLink className="h-4 w-4" /> Hap Instagram-in
+        </a>
+        {kind === "ok" && (
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1 text-sm">
+              <span className="text-muted-foreground">Ndjekës</span>
+              <Input
+                inputMode="numeric"
+                value={followers}
+                onChange={(e) => setFollowers(e.target.value)}
+              />
+            </label>
+            <label className="space-y-1 text-sm">
+              <span className="text-muted-foreground">Postime në 30 ditët e fundit</span>
+              <Input
+                inputMode="numeric"
+                value={posts30}
+                onChange={(e) => setPosts30(e.target.value)}
+              />
+            </label>
+            <label className="col-span-2 space-y-1 text-sm">
+              <span className="text-muted-foreground">Data e postimit të fundit</span>
+              <Input type="date" value={last} onChange={(e) => setLast(e.target.value)} />
+            </label>
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onClose}>
+            Anulo
+          </Button>
+          <Button onClick={save}>Ruaj</Button>
         </div>
       </DialogContent>
     </Dialog>

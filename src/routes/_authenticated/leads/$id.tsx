@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { FEATURES } from "@/lib/features";
 import { LeadScorePanel } from "@/components/lead-score-panel";
 import { ScoreBadge } from "@/components/score-badge";
 import type { LeadLite } from "@/lib/lead-intel";
@@ -252,7 +253,7 @@ function LeadDetail() {
         </div>
       </div>
 
-      <LeadScorePanel lead={lead as unknown as LeadLite} />
+      {FEATURES.leadScore && <LeadScorePanel lead={lead as unknown as LeadLite} />}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
         <div className="min-w-0 space-y-6">

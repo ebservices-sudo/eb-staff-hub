@@ -50,6 +50,8 @@ export interface PitchResult {
   whatsapp?: string;
   call_opener?: string;
   objections?: { objection: string; answer: string }[];
+  /** "template" = written by rules in code (free). */
+  source?: "claude" | "template";
   dropped?: number;
   cost?: number;
 }
@@ -118,6 +120,8 @@ export interface IntelStatus {
   google: boolean;
   instagram: boolean;
   claude: boolean;
+  /** "free" = pitch written by rules in code (no Claude key). */
+  pitch?: "claude" | "free";
   monthSpend: number;
   monthCap: number;
 }

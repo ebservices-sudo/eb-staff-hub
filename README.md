@@ -30,6 +30,11 @@ Production build for Netlify: `NITRO_PRESET=netlify npm run build` (set in `netl
 
 ## Lead Score ("Analizo")
 
+> **Currently switched off** (`FEATURES.leadScore` in `src/lib/features.ts`) until the database is moved off
+> Lovable Cloud. It works with **no paid keys**: PageSpeed runs without a key, Google Maps and Instagram numbers
+> can be typed in by hand, and without a Claude key the pitch is written by rules in code
+> (`supabase/functions/_shared/pitch-template.ts`). The keys below are optional and only make it automatic.
+
 Open a lead → **Analizo**. In about 20 seconds it checks Google Business, the website and Instagram, scores the lead
 0–100 (Hot / Warm / Cold) and writes the pitch: the 1–3 services that would help most, a WhatsApp opener, a call
 opener and the two likely objections. Weights live in **Administrimi → Pikët e lead-it**.

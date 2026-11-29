@@ -1,5 +1,9 @@
 /**
- * lead-intel — Lead Score server steps. Keys live only in Supabase secrets:
+ * lead-intel — Lead Score server steps. Works with NO keys at all (free mode):
+ *   - PageSpeed runs without a key, the homepage check needs none,
+ *   - Google/Instagram facts can be typed in by hand in the app,
+ *   - the pitch is written by rules in code when there is no Claude key.
+ * Optional keys (Supabase secrets) make it automatic:
  *   GOOGLE_API_KEY            Places API (New) + PageSpeed Insights
  *   META_ACCESS_TOKEN         Instagram Graph API (system-user token)
  *   META_IG_USER_ID           our Instagram Business account id
@@ -22,6 +26,7 @@ import {
   type WebsiteFacts,
 } from "../_shared/facts.ts";
 import { computeScore, withDefaults, type ScoringConfig } from "../_shared/scoring.ts";
+import { templatePitch } from "../_shared/pitch-template.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -94,6 +99,8 @@ Deno.serve(async (req) => {
           google: !!env("GOOGLE_API_KEY"),
           instagram: !!env("META_ACCESS_TOKEN") && !!env("META_IG_USER_ID"),
           claude: !!env("ANTHROPIC_API_KEY"),
+          // Without a Claude key the pitch is written by rules (free).
+          pitch: env("ANTHROPIC_API_KEY") ? "claude" : "free",
           monthSpend: await monthSpend(admin),
           monthCap: monthCap(),
         });
@@ -304,11 +311,10 @@ async function website(ctx: Ctx, rawUrl: string): Promise<{ facts: WebsiteFacts;
   const key = env("GOOGLE_API_KEY");
 
   const psi = (async () => {
-    if (!key) return { status: "not_checked" as const };
     try {
       const res = await withTimeout(40000, (signal) =>
         fetch(
-          `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance&key=${key}`,
+          `https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=${encodeURIComponent(url)}&strategy=mobile&category=performance${key ? `&key=${key}` : ""}`,
           { signal },
         ),
       );
@@ -505,11 +511,15 @@ const PITCH_SCHEMA = {
 
 async function pitch(ctx: Ctx, body: Record<string, unknown>) {
   const key = env("ANTHROPIC_API_KEY");
-  if (!key) return { status: "not_checked", reason: "missing_key" };
-  await guardCost(ctx);
   const lead = await loadLead(ctx);
   const facts = body.facts as LeadFacts;
   const lang = body.lang === "en" ? "en" : "sq";
+  // Free mode: no Claude key (or asked for it) → pitch written by rules in code, cost 0.
+  if (!key || body.mode === "free") {
+    const rules = computeScore(facts, await loadSettings(ctx.admin)).rules;
+    return templatePitch({ facts, rules, businessName: String(lead.name ?? ""), lang });
+  }
+  await guardCost(ctx);
   const list = factList(facts);
   if (!list.length) return { status: "not_checked", reason: "no_facts" };
   const score = computeScore(facts, await loadSettings(ctx.admin));

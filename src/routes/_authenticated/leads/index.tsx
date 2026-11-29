@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { FEATURES } from "@/lib/features";
 import { ScoreBadge } from "@/components/score-badge";
 import { EmptyState, ListSkeleton } from "@/components/page";
 import { displayPhone } from "@/lib/phone";
@@ -45,7 +46,7 @@ function LeadsPage() {
   const [industry, setIndustry] = useState("all");
   const [owner, setOwner] = useState("all");
   const [follow, setFollow] = useState<FollowFilter>("all");
-  const [sort, setSort] = useState<SortKey>("score");
+  const [sort, setSort] = useState<SortKey>(FEATURES.leadScore ? "score" : "newest");
   const [selected, setSelected] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [callLead, setCallLead] = useState<Lead | null>(null);
@@ -131,7 +132,7 @@ function LeadsPage() {
           <p className="text-sm text-muted-foreground">{filtered.length} / {leads.length}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {isOwner && (
+          {isOwner && FEATURES.leadScore && (
             <Button variant="outline" asChild>
               <Link to="/lead-score">
                 <Gauge /> Analizo të gjitha
@@ -188,7 +189,7 @@ function LeadsPage() {
         <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
           <SelectTrigger className="w-[170px] bg-card sm:ml-auto"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {(["score", "newest", "name", "next", "last"] as SortKey[]).map((s) => (
+            {((FEATURES.leadScore ? ["score"] : []).concat(["newest", "name", "next", "last"]) as SortKey[]).map((s) => (
               <SelectItem key={s} value={s}>{t(`leads.sort.${s}`)}</SelectItem>
             ))}
           </SelectContent>

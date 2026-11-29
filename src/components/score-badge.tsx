@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { FEATURES } from "@/lib/features";
 
 const TIER_STYLE: Record<string, string> = {
   hot: "bg-red-500/10 text-red-700 border-red-500/30 dark:text-red-300",
@@ -19,7 +20,7 @@ export function ScoreBadge({
   size?: "sm" | "md";
   className?: string;
 }) {
-  if (score == null || !tier) return null;
+  if (!FEATURES.leadScore || score == null || !tier) return null;
   return (
     <span
       title="Lead Score (NEED × FIT)"

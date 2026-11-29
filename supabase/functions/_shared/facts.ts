@@ -16,6 +16,8 @@ export interface GoogleCandidate {
 
 export interface GoogleFacts {
   status: CheckStatus | "not_found";
+  /** "manual" = typed in from Google Maps by the team (free mode). */
+  source?: "api" | "manual";
   placeId?: string;
   name?: string;
   address?: string | null;
@@ -55,6 +57,8 @@ export interface WebsiteFacts {
 
 export interface InstagramFacts {
   status: CheckStatus | "not_business" | "no_account";
+  /** "manual" = typed in from the Instagram profile by the team (free mode). */
+  source?: "api" | "manual";
   handle?: string | null;
   followers?: number | null;
   mediaCount?: number | null;
