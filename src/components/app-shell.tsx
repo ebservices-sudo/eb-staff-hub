@@ -14,6 +14,7 @@ import {
   Phone,
   Plus,
   Receipt,
+  ScanSearch,
   Search,
   Sun,
   User,
@@ -100,6 +101,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     { to: "/calls", label: t("nav.calls"), icon: Phone },
     { to: "/calendar", label: t("nav.calendar"), icon: CalendarDays },
     { to: "/pipeline", label: t("nav.pipeline"), icon: GitBranch },
+    { to: "/finder", label: t("nav.finder"), icon: ScanSearch },
   ];
   const docs: NavItem[] = [
     { to: "/cmimore", label: t("nav.cmimore"), icon: Receipt },

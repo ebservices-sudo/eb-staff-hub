@@ -218,3 +218,34 @@ export const PRICE_SUFFIX: Record<Billing, string> = {
 
 export const serviceById = (id: string) => SERVICES.find((s) => s.id === id);
 export const isMonthly = (s: Service) => s.billing === "monthly";
+
+/**
+ * Draft service-contract text in Albanian. Filled in when a contract is created from a
+ * proposal; always editable in the contract form. Have it reviewed before relying on it.
+ */
+export const CONTRACT_TERMS_DEFAULT = `1. Objekti i kontratës
+Ofruesi i shërbimit i ofron Klientit shërbimet e listuara në këtë kontratë, me çmimet dhe kushtet e mëposhtme.
+
+2. Kohëzgjatja
+Kontrata fillon në datën e fillimit të shënuar në kontratë. Shërbimet mujore vazhdojnë çdo muaj derisa njëra palë ta ndërpresë kontratën. Për reklamat në Meta (Facebook dhe Instagram) kohëzgjatja minimale është 3 muaj, sepse muaji i parë shërben kryesisht për testim.
+
+3. Pagesa
+Shërbimet me pagesë një herë paguhen 50% para fillimit të punës dhe 50% në dorëzim. Shërbimet mujore paguhen në fillim të çdo muaji, brenda 7 ditëve nga data e faturës. Të gjitha çmimet janë në euro.
+
+4. Buxheti i reklamave
+Buxheti i reklamave paguhet nga Klienti direkt te Meta dhe nuk hyn në çmimet e kësaj kontrate.
+
+5. Detyrimet e Klientit
+Klienti i siguron në kohë informatat, fotot, qasjet në llogari (Facebook, Instagram, Google) dhe miratimet e nevojshme. Vonesat nga ana e Klientit mund ta shtyjnë afatin e dorëzimit.
+
+6. Pronësia
+Pas pagesës së plotë, website-i, domain-i dhe materialet e krijuara për Klientin i përkasin Klientit. Faqet në rrjete sociale dhe llogaritë e reklamave mbeten në pronësi të Klientit.
+
+7. Konfidencialiteti
+Palët i ruajnë si konfidenciale informatat e biznesit të palës tjetër, edhe pas përfundimit të kontratës.
+
+8. Ndërprerja
+Secila palë mund ta ndërpresë kontratën me njoftim me shkrim të paktën 30 ditë më parë, duke respektuar kohëzgjatjen minimale për reklamat. Shërbimet e kryera deri në ditën e ndërprerjes paguhen.
+
+9. Mosmarrëveshjet
+Palët përpiqen t'i zgjidhin mosmarrëveshjet me marrëveshje. Nëse kjo nuk arrihet, kompetente është gjykata në Prishtinë, sipas ligjeve të Republikës së Kosovës.`;

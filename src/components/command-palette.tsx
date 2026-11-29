@@ -16,6 +16,7 @@ import {
   Phone,
   PhoneCall,
   Plus,
+  ScanSearch,
   Search,
   Sun,
   User,
@@ -151,6 +152,7 @@ export function CommandPalette({
     { to: "/pipeline", label: t("nav.pipeline"), icon: GitBranch, keys: "G P" },
     { to: "/proposals", label: t("nav.proposals"), icon: FileText, keys: "G O" },
     { to: "/contracts", label: t("nav.contracts"), icon: FileSignature, keys: "" },
+    { to: "/finder", label: t("nav.finder"), icon: ScanSearch, keys: "" },
   ];
   const showActions = mode === "search" && (!q.trim() || q.trim().length < 2);
 

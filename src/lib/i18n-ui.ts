@@ -8,6 +8,7 @@ export const uiSq: Record<string, string> = {
   "nav.more": "Më shumë",
   "nav.profile": "Profili im",
   "nav.cmimore": "Çmimorja",
+  "nav.finder": "Gjej biznese",
   "nav.owner": "Administrimi",
   "nav.signout": "Dil",
 
@@ -102,6 +103,7 @@ export const uiEn: Record<string, string> = {
   "nav.more": "More",
   "nav.profile": "My profile",
   "nav.cmimore": "Price list",
+  "nav.finder": "Find businesses",
   "nav.owner": "Admin",
   "nav.signout": "Sign out",
 

@@ -1,8 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Download, Eye, Pencil, RotateCcw, Sparkles } from "lucide-react";
+import { Copy, Download, Eye, Pencil, RotateCcw, Save, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CmimorjaDocument } from "@/components/cmimorja-document";
+import { CmimorjaPreview } from "@/components/cmimorja-preview";
 import { PageHeader } from "@/components/page";
 import { GROUPS, PRICE_SUFFIX, SERVICES } from "@/lib/catalog";
 import {
@@ -31,13 +31,26 @@ import {
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { useBrand } from "@/lib/brand";
 import { cn } from "@/lib/utils";
+import { logActivity } from "@/lib/crm";
+import {
+  firstYearValue,
+  itemsToOffer,
+  saveOfferAsProposal,
+  type ProposalRow,
+} from "@/lib/offer-store";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/cmimore")({
   head: () => ({ meta: [{ title: "Çmimorja · EB Staff Hub" }] }),
   component: CmimorePage,
 });
 
-const SHEET_PX = 793.7; // 210 mm at 96 dpi
 const draftKey = (leadId: string | null) => `eb.offer.${leadId ?? "free"}`;
 
 function loadDraft(leadId: string | null): Offer | null {
@@ -55,10 +68,34 @@ function CmimorePage() {
   const [offer, setOffer] = useState<Offer>(() => emptyOffer());
   const [tab, setTab] = useState<"edit" | "preview">("edit");
   const [ready, setReady] = useState(false);
+  const [proposalId, setProposalId] = useState<string | null>(null);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [moveStage, setMoveStage] = useState(true);
+  const navigate = useNavigate();
+  const qc = useQueryClient();
 
-  // ?lead=<id> preselects the client (from the lead page button).
+  // ?lead=<id> preselects the client; ?proposal=<id> opens a saved proposal for editing.
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("lead");
+    const params = new URLSearchParams(window.location.search);
+    const pid = params.get("proposal");
+    if (pid) {
+      setProposalId(pid);
+      supabase
+        .from("proposals")
+        .select("*, proposal_items(*)")
+        .eq("id", pid)
+        .single()
+        .then(({ data }) => {
+          const o = data ? itemsToOffer(data as unknown as ProposalRow) : null;
+          if (o) {
+            setLeadId(o.leadId);
+            setOffer(o);
+          } else toast.error("Ky propozim nuk u bë nga çmimorja dhe nuk mund të ndryshohet këtu.");
+          setReady(true);
+        });
+      return;
+    }
+    const id = params.get("lead");
     setLeadId(id);
     setOffer(loadDraft(id) ?? emptyOffer("", id));
     setReady(true);
@@ -77,15 +114,15 @@ function CmimorePage() {
     if (l) setOffer((o) => ({ ...o, client: l.name }));
   }, [leads, leadId, offer.client]);
 
-  // Drafts are kept on this device until offers are saved in the database.
+  // Unsaved work is kept on this device as a draft.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || proposalId) return;
     try {
       localStorage.setItem(draftKey(leadId), JSON.stringify(offer));
     } catch {
       /* ignore */
     }
-  }, [offer, leadId, ready]);
+  }, [offer, leadId, ready, proposalId]);
 
   // While on this page, printing outputs only the A4 sheets.
   useEffect(() => {
@@ -143,6 +180,48 @@ function CmimorePage() {
     }, 150);
   }
 
+  const save = useMutation({
+    mutationFn: async () => {
+      const id = await saveOfferAsProposal({ offer: { ...offer, leadId }, proposalId });
+      if (leadId) {
+        if (moveStage) {
+          await supabase
+            .from("leads")
+            .update({ stage: "proposal", deal_value: firstYearValue(offer) })
+            .eq("id", leadId);
+        }
+        await logActivity({
+          leadId,
+          kind: "proposal",
+          action: proposalId ? "proposal_updated" : "proposal_created",
+          description: `${proposalId ? "Çmimorja u përditësua" : "Çmimorja u ruajt"}: ${fmtMoney(totals.oneTimeTotal)} një herë, ${fmtMoney(totals.monthlyTotal)}/muaj`,
+          entityType: "proposal",
+          entityId: id,
+        });
+      }
+      return id;
+    },
+    onSuccess: (id) => {
+      try {
+        localStorage.removeItem(draftKey(leadId));
+      } catch {
+        /* ignore */
+      }
+      qc.invalidateQueries();
+      setSaveOpen(false);
+      toast.success("Propozimi u ruajt.");
+      navigate({ to: "/proposals/$id", params: { id } });
+    },
+    onError: () => toast.error("Propozimi nuk u ruajt. Provoni përsëri."),
+  });
+
+  function openSave() {
+    if (!offer.lines.length) return toast.error("Zgjidhni të paktën një shërbim.");
+    if (!leadId) return toast.error("Zgjidhni lead-in te 'Klienti' që propozimi të lidhet me të.");
+    if (!offer.client.trim()) return toast.error("Shkruani emrin në çmimore.");
+    setSaveOpen(true);
+  }
+
   function copyWhatsApp() {
     if (!offer.lines.length) {
       toast.error("Zgjidhni të paktën një shërbim.");
@@ -177,15 +256,18 @@ function CmimorePage() {
       <div className="cm-noprint">
         <PageHeader
           kicker="Dokumentet"
-          title="Çmimorja për klient"
+          title={proposalId ? "Ndrysho propozimin" : "Çmimorja për klient"}
           description="Zgjidhni shërbimet, dhe çmimorja krijohet vetë me çmimet tona. Pa shërbime të zgjedhura, shfaqet çmimorja e plotë."
           actions={
             <>
               <Button variant="outline" onClick={copyWhatsApp}>
                 <Copy /> Kopjo për WhatsApp
               </Button>
-              <Button onClick={downloadPdf}>
+              <Button variant="outline" onClick={downloadPdf}>
                 <Download /> Shkarko PDF
+              </Button>
+              <Button onClick={openSave}>
+                <Save /> {proposalId ? "Ruaj ndryshimet" : "Ruaj si propozim"}
               </Button>
             </>
           }
@@ -407,8 +489,53 @@ function CmimorePage() {
           </section>
         </aside>
 
-        <Preview offer={offer} hidden={tab === "edit"} />
+        <CmimorjaPreview offer={offer} hidden={tab === "edit"} />
       </div>
+      <Dialog open={saveOpen} onOpenChange={setSaveOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{proposalId ? "Ruaj ndryshimet" : "Ruaj si propozim"}</DialogTitle>
+            <DialogDescription>
+              Propozimi ruhet te "Propozimet", i lidhur me {offer.client || "lead-in"}. Mund ta
+              hapni, ta ndryshoni dhe ta shkarkoni si PDF kurdo.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-lg border bg-muted/40 p-3 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Pagesë një herë</span>
+              <span className="font-semibold tabular-nums">{fmtMoney(totals.oneTimeTotal)}</span>
+            </div>
+            <div className="mt-1 flex justify-between">
+              <span className="text-muted-foreground">Pagesë mujore</span>
+              <span className="font-semibold tabular-nums">
+                {fmtMoney(totals.monthlyTotal)} /muaj
+              </span>
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <Checkbox
+              className="mt-0.5"
+              checked={moveStage}
+              onCheckedChange={(v) => setMoveStage(v === true)}
+            />
+            <span>
+              Kalo lead-in te faza <strong>Propozim</strong> dhe vendos vlerën{" "}
+              <strong>{fmtMoney(firstYearValue(offer))}</strong>
+              <span className="block text-xs text-muted-foreground">
+                Vlera e vitit të parë: pagesa një herë + 12 × pagesa mujore.
+              </span>
+            </span>
+          </label>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setSaveOpen(false)}>
+              Anulo
+            </Button>
+            <Button onClick={() => save.mutate()} disabled={save.isPending}>
+              {save.isPending ? "Duke ruajtur…" : "Ruaj"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -465,43 +592,6 @@ function PriceInput({
           Bazë {fmtMoney(base)} · Rikthe
         </button>
       )}
-    </div>
-  );
-}
-
-/** Scales the A4 sheets to the available width; printing uses real size. */
-function Preview({ offer, hidden }: { offer: Offer; hidden: boolean }) {
-  const box = useRef<HTMLDivElement>(null);
-  const inner = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  const [height, setHeight] = useState(0);
-
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const measure = () => {
-      const s = Math.min(1, el.clientWidth / (SHEET_PX + 8));
-      setScale(s);
-      setHeight((inner.current?.scrollHeight ?? 0) * s);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (inner.current) ro.observe(inner.current);
-    return () => ro.disconnect();
-  }, []);
-
-  return (
-    <div ref={box} className={cn("cm-preview min-w-0", hidden && "hidden lg:block")}>
-      <div className="cm-scale-box" style={{ height }}>
-        <div
-          ref={inner}
-          className="cm-scale origin-top-left"
-          style={{ transform: `scale(${scale})`, width: SHEET_PX + 8 }}
-        >
-          <CmimorjaDocument offer={offer} />
-        </div>
-      </div>
     </div>
   );
 }

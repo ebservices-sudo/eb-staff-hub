@@ -17,6 +17,7 @@ import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/t
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated/pipeline'
 import { Route as AuthenticatedFollowupsRouteImport } from './routes/_authenticated/followups'
+import { Route as AuthenticatedFinderRouteImport } from './routes/_authenticated/finder'
 import { Route as AuthenticatedDealsRouteImport } from './routes/_authenticated/deals'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCmimoreRouteImport } from './routes/_authenticated/cmimore'
@@ -70,6 +71,11 @@ const AuthenticatedPipelineRoute = AuthenticatedPipelineRouteImport.update({
 const AuthenticatedFollowupsRoute = AuthenticatedFollowupsRouteImport.update({
   id: '/followups',
   path: '/followups',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedFinderRoute = AuthenticatedFinderRouteImport.update({
+  id: '/finder',
+  path: '/finder',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedDealsRoute = AuthenticatedDealsRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/cmimore': typeof AuthenticatedCmimoreRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/deals': typeof AuthenticatedDealsRoute
+  '/finder': typeof AuthenticatedFinderRoute
   '/followups': typeof AuthenticatedFollowupsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -188,6 +195,7 @@ export interface FileRoutesByTo {
   '/cmimore': typeof AuthenticatedCmimoreRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/deals': typeof AuthenticatedDealsRoute
+  '/finder': typeof AuthenticatedFinderRoute
   '/followups': typeof AuthenticatedFollowupsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/_authenticated/cmimore': typeof AuthenticatedCmimoreRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/deals': typeof AuthenticatedDealsRoute
+  '/_authenticated/finder': typeof AuthenticatedFinderRoute
   '/_authenticated/followups': typeof AuthenticatedFollowupsRoute
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/cmimore'
     | '/dashboard'
     | '/deals'
+    | '/finder'
     | '/followups'
     | '/pipeline'
     | '/profile'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/cmimore'
     | '/dashboard'
     | '/deals'
+    | '/finder'
     | '/followups'
     | '/pipeline'
     | '/profile'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cmimore'
     | '/_authenticated/dashboard'
     | '/_authenticated/deals'
+    | '/_authenticated/finder'
     | '/_authenticated/followups'
     | '/_authenticated/pipeline'
     | '/_authenticated/profile'
@@ -369,6 +381,13 @@ declare module '@tanstack/react-router' {
       path: '/followups'
       fullPath: '/followups'
       preLoaderRoute: typeof AuthenticatedFollowupsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/finder': {
+      id: '/_authenticated/finder'
+      path: '/finder'
+      fullPath: '/finder'
+      preLoaderRoute: typeof AuthenticatedFinderRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/deals': {
@@ -485,6 +504,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCmimoreRoute: typeof AuthenticatedCmimoreRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDealsRoute: typeof AuthenticatedDealsRoute
+  AuthenticatedFinderRoute: typeof AuthenticatedFinderRoute
   AuthenticatedFollowupsRoute: typeof AuthenticatedFollowupsRoute
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -506,6 +526,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCmimoreRoute: AuthenticatedCmimoreRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDealsRoute: AuthenticatedDealsRoute,
+  AuthenticatedFinderRoute: AuthenticatedFinderRoute,
   AuthenticatedFollowupsRoute: AuthenticatedFollowupsRoute,
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,

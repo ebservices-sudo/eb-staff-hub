@@ -14,6 +14,9 @@ import { toast } from "sonner";
 import { BILLING_CYCLES, CONTRACT_STATUSES, docTotals, money, type ContractStatus } from "@/lib/documents";
 import { logActivity } from "@/lib/crm";
 
+/** Accepts "150", "150.5", "150,50" and "1 200". */
+const num = (v: string | number) => Number(String(v).replace(/\s/g, "").replace(",", ".")) || 0;
+
 export interface ContractFormValues {
   id?: string;
   lead_id: string;
@@ -78,7 +81,7 @@ export const emptyItem: ContractItemForm = {
   includes: "",
   period: "muaj",
   quantity: "1",
-  unit_price: "0",
+  unit_price: "",
 };
 
 export function ContractForm({
@@ -110,8 +113,8 @@ export function ContractForm({
       docTotals(
         items.map((i, idx) => ({
           description: i.description,
-          quantity: Number(i.quantity) || 0,
-          unit_price: Number(i.unit_price) || 0,
+          quantity: num(i.quantity),
+          unit_price: num(i.unit_price),
           position: idx,
         })),
         Number(form.vat_rate) || 0,
@@ -166,17 +169,18 @@ export function ContractForm({
         contractId = created.id;
       }
 
+      // Keep every line that has a name or a price (a missing description no longer drops it).
       const rows = items
-        .filter((i) => i.description.trim())
+        .filter((i) => i.description.trim() || i.plan_label.trim() || num(i.unit_price) !== 0)
         .map((i, idx) => ({
           contract_id: contractId!,
           group_label: i.group_label || null,
           plan_label: i.plan_label || null,
-          description: i.description,
+          description: i.description.trim() || i.plan_label.trim() || i.group_label.trim() || "Shërbim",
           includes: i.includes || null,
           period: i.period || null,
-          quantity: Number(i.quantity) || 0,
-          unit_price: Number(i.unit_price) || 0,
+          quantity: num(i.quantity),
+          unit_price: num(i.unit_price),
           position: idx,
         }));
       if (rows.length) {
@@ -328,16 +332,16 @@ export function ContractForm({
               <Input value={item.includes} onChange={(e) => setItem(idx, "includes", e.target.value)} />
             </Field>
             <Field label={t("prop.qty")}>
-              <Input type="number" min="0" value={item.quantity} onChange={(e) => setItem(idx, "quantity", e.target.value)} />
+              <Input type="text" inputMode="decimal" value={item.quantity} onChange={(e) => setItem(idx, "quantity", e.target.value)} />
             </Field>
             <Field label={t("prop.unit_price")}>
-              <Input type="number" min="0" step="0.01" value={item.unit_price} onChange={(e) => setItem(idx, "unit_price", e.target.value)} />
+              <Input type="text" inputMode="decimal" value={item.unit_price} onChange={(e) => setItem(idx, "unit_price", e.target.value)} />
             </Field>
             <Field label={t("contract.period")}>
               <Input value={item.period} onChange={(e) => setItem(idx, "period", e.target.value)} />
             </Field>
             <div className="md:col-span-2 flex items-end text-sm text-muted-foreground">
-              {fmt((Number(item.quantity) || 0) * (Number(item.unit_price) || 0))}
+              {fmt(num(item.quantity) * num(item.unit_price))}
             </div>
             <div className="flex items-end justify-end">
               <Button

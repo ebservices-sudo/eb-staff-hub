@@ -1,239 +1,528 @@
+import type { CSSProperties, ReactNode } from "react";
 import { useT } from "@/lib/i18n";
-import { fmtDate } from "@/lib/format";
-import { docNumber, docTotals, groupItems, money, planChipClass, type DocData } from "@/lib/documents";
+import { useBrand } from "@/lib/brand";
+import { fmtDate, fmtMoney } from "@/lib/format";
+import { docNumber, type DocData, type DocItem } from "@/lib/documents";
+
+/**
+ * Contracts (and older proposals) in the same design language as the Çmimorja:
+ * navy header, Bricolage Grotesque, light-grey cards, indigo section rules.
+ * The page flows naturally so long contract text prints across as many A4 pages as needed.
+ */
+
+const C = {
+  navy: "#0D0D1C",
+  indigo: "#1C1C65",
+  accent: "#322EBD",
+  card: "#F5F7FC",
+  line: "#E2E7F1",
+  muted: "#5A6378",
+  label: "#8B9CF0",
+  circle: "#121235",
+};
+const font: CSSProperties = { fontFamily: '"Bricolage Grotesque", Inter, system-ui, sans-serif' };
+
+const MONTHLY = ["monthly", "muaj", "mujor", "mujore", "month", "/muaj"];
+const isMonthly = (i: DocItem) => MONTHLY.includes((i.period ?? "").trim().toLowerCase());
+const isDiscount = (i: DocItem) => i.plan_label === "discount";
+
+const PERIOD_LABEL: Record<string, string> = {
+  monthly: "Pagesë mujore",
+  one_time: "Pagesë një herë",
+  per_location: "Për lokacion, një herë",
+};
 
 export function BrandDocument({ doc }: { doc: DocData }) {
-  const { t, lang } = useT();
-  const groups = groupItems(doc.items);
-  const { subtotal, vat, total } = docTotals(doc.items, doc.vat_rate, doc.vat_enabled);
-  const fmt = (n: number) => money(n, lang);
-  const date = (d?: string | null) => fmtDate(d);
+  const { t } = useT();
+  const brand = useBrand();
+  const contract = doc.kind === "contract";
+  const items = doc.items.slice().sort((a, b) => a.position - b.position);
+  const services = items.filter((i) => !isDiscount(i));
+  const discounts = items.filter(isDiscount);
+
+  const lineTotal = (i: DocItem) => Number(i.quantity) * Number(i.unit_price);
+  const oneTimeSub = services.filter((i) => !isMonthly(i)).reduce((a, i) => a + lineTotal(i), 0);
+  const monthlySub = services.filter(isMonthly).reduce((a, i) => a + lineTotal(i), 0);
+  const discMonthly = discounts
+    .filter((d) => d.period === "monthly")
+    .reduce((a, d) => a + lineTotal(d), 0);
+  const discOneTime = discounts
+    .filter((d) => d.period !== "monthly")
+    .reduce((a, d) => a + lineTotal(d), 0);
+  const oneTime = oneTimeSub + discOneTime;
+  const monthly = monthlySub + discMonthly;
+  const vatOf = (n: number) => (doc.vat_enabled ? (n * Number(doc.vat_rate || 0)) / 100 : 0);
 
   return (
-    <div className="doc-sheet p-8 sm:p-12">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-paper-ink">
-            EB SERVICES <span className="text-sm font-normal italic text-paper-muted align-middle">· ebservicesks.com</span>
+    <article
+      className="doc-paper mx-auto overflow-hidden bg-white shadow-[0_8px_30px_rgba(13,13,28,0.12)] print:shadow-none"
+      style={{
+        ...font,
+        width: "100%",
+        maxWidth: "210mm",
+        color: C.navy,
+        printColorAdjust: "exact",
+        WebkitPrintColorAdjust: "exact",
+      }}
+    >
+      {/* Header band */}
+      <header
+        className="relative overflow-hidden"
+        style={{ background: C.navy, color: "#fff", padding: "34px 40px 30px" }}
+      >
+        <div
+          className="absolute"
+          style={{
+            right: -90,
+            top: -120,
+            width: 300,
+            height: 300,
+            borderRadius: 999,
+            background: C.circle,
+          }}
+        />
+        <div
+          className="absolute"
+          style={{
+            right: 10,
+            top: -30,
+            width: 260,
+            height: 260,
+            borderRadius: 999,
+            border: "1px solid rgba(255,255,255,0.14)",
+          }}
+        />
+        <div className="relative flex items-start justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/icons/icon-192.png"
+              alt=""
+              style={{ width: 34, height: 34, borderRadius: 999 }}
+            />
+            <span style={{ fontWeight: 700, fontSize: 18 }}>{brand.name}</span>
+          </div>
+          <div className="text-right" style={{ fontSize: 11, color: "#C4C8D8", lineHeight: 1.6 }}>
+            <div>{docNumber(doc.kind, doc.id, doc.created_at)}</div>
+            <div>{fmtDate(doc.created_at)}</div>
+          </div>
+        </div>
+        <div className="relative" style={{ marginTop: 34 }}>
+          <div
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+              color: C.label,
+            }}
+          >
+            {contract ? "Kontratë shërbimi" : "Propozim"}
+          </div>
+          <h1
+            style={{
+              ...font,
+              fontSize: 34,
+              fontWeight: 800,
+              lineHeight: 1.08,
+              margin: "8px 0 0",
+              color: "#fff",
+            }}
+          >
+            {doc.client}
           </h1>
-          <p className="mt-3 text-[11px] uppercase tracking-[0.18em] text-paper-muted">
-            {t("doc.tagline")}
+          {doc.title && <p style={{ marginTop: 8, fontSize: 13, color: "#C4C8D8" }}>{doc.title}</p>}
+        </div>
+      </header>
+
+      <div style={{ padding: "30px 40px 36px" }}>
+        {/* Key facts */}
+        <div className="grid" style={{ gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
+          {contract ? (
+            <>
+              <Fact label="Fillon më" value={fmtDate(doc.start_date)} />
+              <Fact
+                label="Përfundon më"
+                value={doc.end_date ? fmtDate(doc.end_date) : t("doc.open_ended")}
+              />
+              <Fact
+                label="Faturimi"
+                value={doc.billing_cycle ? t(`billing.${doc.billing_cycle}`) : "—"}
+              />
+            </>
+          ) : (
+            <>
+              <Fact label="Data" value={fmtDate(doc.created_at)} />
+              <Fact label="Vlen deri më" value={fmtDate(doc.valid_until)} />
+              <Fact label="Statusi" value={t(`pstatus.${doc.status}`)} />
+            </>
+          )}
+        </div>
+
+        {/* Parties */}
+        <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 22 }}>
+          <Party
+            heading={t("doc.provider")}
+            lines={[
+              brand.name,
+              brand.tagline,
+              brand.phones.join(" · "),
+              brand.email,
+              brand.website,
+            ]}
+          />
+          <Party
+            heading={t("doc.client")}
+            lines={[
+              doc.client_legal_name || doc.client,
+              doc.client_legal_name ? `Emri tregtar: ${doc.client}` : "",
+              doc.contact_person ? `Personi i kontaktit: ${doc.contact_person}` : "",
+              doc.client_address || "",
+              doc.client_tax_id ? `NUI / Nr. fiskal: ${doc.client_tax_id}` : "",
+              [doc.client_phone, doc.client_email].filter(Boolean).join(" · "),
+            ].filter(Boolean)}
+          />
+        </div>
+
+        {doc.intro && (
+          <p
+            style={{
+              marginTop: 22,
+              fontSize: 12.5,
+              lineHeight: 1.65,
+              color: C.muted,
+              whiteSpace: "pre-wrap",
+            }}
+          >
+            {doc.intro}
           </p>
-        </div>
-        <img
-          src="/eb-services-logo.png"
-          alt="EB Services"
-          className="h-auto w-44 shrink-0 border border-paper-line object-contain"
-        />
-      </div>
+        )}
 
-      <div className="mt-6 border-t border-paper-line" />
-
-      {/* Meta */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-3 text-xs">
-        <Meta label={doc.kind === "contract" ? t("doc.contract_no") : t("doc.proposal_no")} value={docNumber(doc.kind, doc.id, doc.created_at)} />
-        <Meta label={t("doc.date")} value={date(doc.created_at)} />
-        <Meta
-          label={doc.kind === "contract" ? t("doc.period") : t("prop.valid_until")}
-          value={
-            doc.kind === "contract"
-              ? `${date(doc.start_date)} — ${doc.end_date ? date(doc.end_date) : t("doc.open_ended")}`
-              : date(doc.valid_until)
-          }
-        />
-      </div>
-
-      {/* Parties */}
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
-        <Party
-          heading={t("doc.provider")}
-          lines={["EB Services", "AI-Powered Solutions", "ebservicesks.com", "hello@ebservicesks.com"]}
-        />
-        <Party
-          heading={t("doc.client")}
-          lines={[
-            doc.client_legal_name || doc.client,
-            doc.client_legal_name ? doc.client : "",
-            doc.contact_person ? `${t("lead.contact_person")}: ${doc.contact_person}` : "",
-            doc.client_address || "",
-            doc.client_tax_id ? `NIPT / VAT: ${doc.client_tax_id}` : "",
-            [doc.client_email, doc.client_phone].filter(Boolean).join(" · "),
-          ].filter(Boolean)}
-        />
-      </div>
-
-      <div className="mt-10 grid gap-8 sm:grid-cols-[0.8fr_1.2fr] sm:items-start">
-        <section className="sm:border-r sm:border-paper-line sm:pr-8">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-paper-muted">
-            {doc.kind === "contract" ? t("doc.contract_label") : t("doc.proposal_label")}
-          </div>
-          <h2 className="mt-3 text-2xl font-bold tracking-tight text-paper-ink">{doc.title}</h2>
-          <p className="mt-2 text-sm font-semibold text-paper-ink">{doc.client}</p>
-          {doc.intro && <p className="mt-5 text-sm leading-relaxed text-paper-muted whitespace-pre-wrap">{doc.intro}</p>}
-          {doc.plan && (
-            <div className="mt-6 border-t border-paper-line pt-4">
-              <div className="text-[10px] uppercase tracking-[0.25em] text-paper-muted">{t("contract.plan")}</div>
-              <div className="mt-1 text-sm font-semibold text-paper-ink">{doc.plan}</div>
+        {/* Services */}
+        <Section title="Shërbimet">
+          {services.length === 0 ? (
+            <p style={{ fontSize: 12, color: C.muted }}>{t("doc.no_items")}</p>
+          ) : (
+            <div className="flex flex-col" style={{ gap: 10 }}>
+              {services.map((i, idx) => (
+                <ServiceRow key={i.id ?? idx} item={i} />
+              ))}
+              {discounts.map((d, idx) => (
+                <div
+                  key={`d${idx}`}
+                  className="flex items-center justify-between"
+                  style={{
+                    border: `1px dashed ${C.accent}`,
+                    borderRadius: 12,
+                    padding: "10px 16px",
+                    fontSize: 12,
+                    color: C.accent,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>{d.description}</span>
+                  <span>−{fmtMoney(Math.abs(lineTotal(d)))}</span>
+                </div>
+              ))}
             </div>
           )}
-        </section>
 
-        <section>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.3em] text-paper-muted">{t("doc.services_table")}</div>
-          <div className="mt-3 overflow-hidden border border-paper-line">
-        <table className="w-full text-[11px]">
-          <thead>
-            <tr className="bg-paper-navy text-white text-[10px] uppercase tracking-[0.16em]">
-              <th className="text-left px-3 py-3 font-medium">{t("prop.description")}</th>
-              <th className="text-left px-3 py-3 font-medium w-24">{t("doc.plan")}</th>
-              <th className="text-right px-3 py-3 font-medium w-12">{t("prop.qty")}</th>
-              <th className="text-right px-3 py-3 font-medium w-24">{t("prop.unit_price")}</th>
-              <th className="text-left px-3 py-3 font-medium w-32">{t("doc.includes")}</th>
-              <th className="text-right px-3 py-3 font-medium w-24">{t("prop.line_total")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((group, gi) => (
-              <GroupRows key={gi} group={group} gi={gi} fmt={fmt} />
-            ))}
-            {doc.items.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-paper-muted">
-                  {t("doc.no_items")}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+          <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 12, marginTop: 16 }}>
+            <TotalBox label="Pagesë një herë" value={oneTime + vatOf(oneTime)} />
+            <TotalBox label="Pagesë mujore" value={monthly + vatOf(monthly)} suffix="/ muaj" dark />
           </div>
-        </section>
-      </div>
-
-      {/* Totals */}
-      <div className="mt-6 flex justify-end">
-        <div className="w-full sm:w-80 border border-paper-line overflow-hidden">
-          <Row label={t("doc.subtotal")} value={fmt(subtotal)} />
-          {doc.vat_enabled && <Row label={`${t("doc.vat")} (${doc.vat_rate}%)`} value={fmt(vat)} />}
-          <div className="flex items-center justify-between px-4 py-3 bg-paper-navy text-white">
-            <span className="text-[11px] uppercase tracking-[0.16em]">{t("doc.total")}</span>
-            <span className="text-lg font-bold">{fmt(total)}</span>
-          </div>
-          {doc.billing_cycle && (
-            <div className="px-4 py-2 text-[11px] text-paper-muted bg-paper-soft">
-              {t("doc.billing")}: {t(`billing.${doc.billing_cycle}`)}
-            </div>
+          {doc.vat_enabled && (
+            <p style={{ marginTop: 8, fontSize: 10.5, color: C.muted }}>
+              Çmimet përfshijnë TVSH {doc.vat_rate}%.
+            </p>
           )}
+        </Section>
+
+        {/* Terms */}
+        {doc.terms && (
+          <Section title={contract ? "Kushtet e kontratës" : "Kushtet"}>
+            <Terms text={doc.terms} />
+          </Section>
+        )}
+
+        {/* Signatures */}
+        {contract && (
+          <div
+            className="grid"
+            style={{ gridTemplateColumns: "1fr 1fr", gap: 40, marginTop: 40, breakInside: "avoid" }}
+          >
+            <Signature heading={`Për ${brand.name}`} name="" />
+            <Signature
+              heading="Për Klientin"
+              name={doc.signer_name || doc.contact_person || doc.client}
+            />
+          </div>
+        )}
+
+        <div
+          className="flex items-center justify-between"
+          style={{
+            marginTop: 36,
+            borderTop: `1px solid ${C.line}`,
+            paddingTop: 10,
+            fontSize: 9.5,
+            color: C.muted,
+          }}
+        >
+          <span>
+            {brand.name} · {brand.tagline}
+          </span>
+          <span>{brand.website}</span>
         </div>
       </div>
-
-      {/* Terms */}
-      {doc.terms && (
-        <div className="mt-10">
-          <div className="text-[11px] uppercase tracking-[0.18em] text-paper-muted">{t("doc.terms")}</div>
-          <p className="mt-3 text-sm leading-relaxed text-paper-ink/80 whitespace-pre-wrap">{doc.terms}</p>
-        </div>
-      )}
-
-      {/* Signatures */}
-      {doc.kind === "contract" && (
-        <div className="mt-12 grid gap-10 sm:grid-cols-2">
-          <Signature name="EB Services" role={t("doc.provider")} />
-          <Signature name={doc.signer_name || doc.contact_person || doc.client} role={t("doc.client")} />
-        </div>
-      )}
-
-      <div className="mt-12 border-t border-paper-line pt-4 text-center text-[11px] text-paper-muted">
-        EB Services · AI-Powered Solutions · ebservicesks.com
-      </div>
-    </div>
+    </article>
   );
 }
 
-function GroupRows({
-  group,
-  gi,
-  fmt,
-}: {
-  group: { label: string | null; items: DocData["items"] };
-  gi: number;
-  fmt: (n: number) => string;
-}) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <>
-      {group.label && (
-        <tr>
-          <td colSpan={6} className="bg-paper-navy px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-white">
-            {group.label}
-          </td>
-        </tr>
-      )}
-      {group.items.map((item, ii) => (
-        <tr key={item.id ?? `${gi}-${ii}`} className="border-t border-paper-line even:bg-paper-soft">
-          <td className="px-3 py-3 font-medium text-paper-ink">{item.description}</td>
-          <td className="px-3 py-3">
-            {item.plan_label ? (
-              <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold ${planChipClass(item.plan_label, ii)}`}>
-                {item.plan_label}
-              </span>
-            ) : (
-              <span className="text-paper-muted">—</span>
-            )}
-          </td>
-          <td className="px-3 py-3 text-right text-paper-ink">{Number(item.quantity)}</td>
-          <td className="px-3 py-3 text-right font-semibold text-paper-ink whitespace-nowrap">
-            {fmt(Number(item.unit_price))}
-            {item.period ? <span className="text-paper-muted"> / {item.period}</span> : null}
-          </td>
-          <td className="px-4 py-3 text-[12px] text-paper-muted">{item.includes || "—"}</td>
-          <td className="px-4 py-3 text-right font-semibold text-paper-ink">
-            {fmt(Number(item.quantity) * Number(item.unit_price))}
-          </td>
-        </tr>
-      ))}
-    </>
-  );
-}
-
-function Meta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[10px] uppercase tracking-[0.18em] text-paper-muted">{label}</div>
-      <div className="mt-1 font-medium text-paper-ink">{value}</div>
+    <div style={{ background: C.card, borderRadius: 12, padding: "12px 14px" }}>
+      <div style={{ fontSize: 10.5, color: C.muted }}>{label}</div>
+      <div style={{ fontSize: 13.5, fontWeight: 700, marginTop: 2, color: C.indigo }}>
+        {value || "—"}
+      </div>
     </div>
   );
 }
 
 function Party({ heading, lines }: { heading: string; lines: string[] }) {
   return (
-    <div className="border-l-2 border-paper-navy bg-paper-soft px-4 py-4">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-paper-muted">{heading}</div>
-      <div className="mt-2 space-y-0.5 text-sm text-paper-ink">
-        {lines.map((l, i) => (
-          <div key={i} className={i === 0 ? "font-semibold" : "text-paper-muted"}>
-            {l}
-          </div>
-        ))}
+    <div
+      style={{
+        background: C.card,
+        borderRadius: 12,
+        padding: "14px 16px",
+        borderTop: `2px solid ${C.indigo}`,
+      }}
+    >
+      <div style={{ fontSize: 10.5, fontWeight: 700, color: C.accent }}>{heading}</div>
+      {lines.map((l, i) => (
+        <div
+          key={i}
+          style={{
+            fontSize: i === 0 ? 13.5 : 11.5,
+            fontWeight: i === 0 ? 700 : 400,
+            color: i === 0 ? C.navy : C.muted,
+            marginTop: i === 0 ? 4 : 2,
+          }}
+        >
+          {l}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section style={{ marginTop: 28 }}>
+      <div style={{ borderBottom: `1.5px solid ${C.indigo}`, paddingBottom: 8, marginBottom: 14 }}>
+        <h2 style={{ ...font, fontSize: 17, fontWeight: 700, color: C.indigo, margin: 0 }}>
+          {title}
+        </h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ServiceRow({ item }: { item: DocItem }) {
+  const qty = Number(item.quantity);
+  const price = Number(item.unit_price);
+  const includes = (item.includes ?? "")
+    .split(/\n|;|•/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const plan = item.plan_label && !item.plan_label.startsWith("svc:") ? item.plan_label : null;
+  const period =
+    PERIOD_LABEL[item.period ?? ""] ??
+    (isMonthly(item) ? "Pagesë mujore" : item.period || "Pagesë një herë");
+  return (
+    <div
+      className="flex items-start justify-between"
+      style={{
+        background: C.card,
+        borderRadius: 12,
+        padding: "14px 16px",
+        gap: 16,
+        breakInside: "avoid",
+      }}
+    >
+      <div className="min-w-0">
+        <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+          {item.description}
+          {plan && (
+            <span
+              style={{
+                marginLeft: 8,
+                fontSize: 10,
+                fontWeight: 600,
+                color: "#fff",
+                background: C.accent,
+                borderRadius: 999,
+                padding: "2px 8px",
+              }}
+            >
+              {plan}
+            </span>
+          )}
+        </div>
+        <div style={{ fontSize: 10.5, color: C.muted, marginTop: 2 }}>
+          {period}
+          {qty > 1 ? ` · ${qty} × ${fmtMoney(price)}` : ""}
+        </div>
+        {includes.length > 0 && (
+          <ul
+            className="grid"
+            style={{
+              gridTemplateColumns: includes.length > 3 ? "1fr 1fr" : "1fr",
+              columnGap: 16,
+              rowGap: 4,
+              listStyle: "none",
+              padding: 0,
+              margin: "8px 0 0",
+            }}
+          >
+            {includes.map((x) => (
+              <li key={x} className="flex" style={{ gap: 6, fontSize: 10.5, lineHeight: 1.45 }}>
+                <span
+                  className="inline-flex shrink-0 items-center justify-center"
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: 999,
+                    background: C.accent,
+                    marginTop: 2,
+                  }}
+                >
+                  <svg viewBox="0 0 12 12" width="7" height="7" aria-hidden="true">
+                    <path
+                      d="M2.5 6.2 5 8.5l4.5-5"
+                      fill="none"
+                      stroke="#fff"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+                <span>{x}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="shrink-0 text-right">
+        <div style={{ fontSize: 20, fontWeight: 800, color: C.indigo }}>
+          {price === 0 ? "Falas" : fmtMoney(qty * price)}
+        </div>
+        {isMonthly(item) && price !== 0 && (
+          <div style={{ fontSize: 10.5, color: C.muted }}>/ muaj</div>
+        )}
       </div>
     </div>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function TotalBox({
+  label,
+  value,
+  suffix,
+  dark,
+}: {
+  label: string;
+  value: number;
+  suffix?: string;
+  dark?: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between px-4 py-2.5 text-sm bg-paper">
-      <span className="text-paper-muted">{label}</span>
-      <span className="font-medium text-paper-ink">{value}</span>
+    <div
+      style={{
+        borderRadius: 12,
+        padding: "14px 16px",
+        background: dark ? C.navy : C.card,
+        color: dark ? "#fff" : C.navy,
+      }}
+    >
+      <div style={{ fontSize: 11, color: dark ? "#B7BCCB" : C.muted }}>{label}</div>
+      <div className="flex items-baseline" style={{ gap: 6, marginTop: 2 }}>
+        <span style={{ fontSize: 26, fontWeight: 800, color: dark ? "#fff" : C.indigo }}>
+          {fmtMoney(value)}
+        </span>
+        {suffix && (
+          <span style={{ fontSize: 11, color: dark ? "#B7BCCB" : C.muted }}>{suffix}</span>
+        )}
+      </div>
     </div>
   );
 }
 
-function Signature({ name, role }: { name: string; role: string }) {
+/** Renders "1. Heading" lines as small headings and the rest as paragraphs. */
+function Terms({ text }: { text: string }) {
+  const blocks = text.split(/\n\s*\n/);
+  return (
+    <div className="flex flex-col" style={{ gap: 12 }}>
+      {blocks.map((b, i) => {
+        const [first, ...rest] = b.split("\n");
+        const heading = /^\d+[.)]\s/.test(first.trim()) && rest.length > 0;
+        return (
+          <div key={i} style={{ breakInside: "avoid" }}>
+            {heading ? (
+              <>
+                <div style={{ fontSize: 12.5, fontWeight: 700, color: C.indigo }}>
+                  {first.trim()}
+                </div>
+                <p
+                  style={{
+                    fontSize: 11.5,
+                    lineHeight: 1.65,
+                    color: "#2F3546",
+                    margin: "3px 0 0",
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
+                  {rest.join("\n")}
+                </p>
+              </>
+            ) : (
+              <p
+                style={{
+                  fontSize: 11.5,
+                  lineHeight: 1.65,
+                  color: "#2F3546",
+                  margin: 0,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {b}
+              </p>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Signature({ heading, name }: { heading: string; name: string }) {
   return (
     <div>
-      <div className="h-12 border-b border-paper-ink/40" />
-      <div className="mt-2 text-sm font-semibold text-paper-ink">{name}</div>
-      <div className="text-[11px] uppercase tracking-[0.16em] text-paper-muted">{role}</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: C.accent }}>{heading}</div>
+      <div style={{ height: 54, borderBottom: `1px solid ${C.navy}` }} />
+      <div style={{ fontSize: 12, fontWeight: 600, marginTop: 6 }}>
+        {name || "Emri dhe mbiemri"}
+      </div>
+      <div
+        className="flex justify-between"
+        style={{ fontSize: 10.5, color: C.muted, marginTop: 10 }}
+      >
+        <span>Nënshkrimi</span>
+        <span>Data: ____ / ____ / ________</span>
+      </div>
     </div>
   );
 }

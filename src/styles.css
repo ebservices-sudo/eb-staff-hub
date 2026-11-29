@@ -356,3 +356,14 @@ body.cm-mode {
     gap: 0 !important;
   }
 }
+
+/* Contracts and older proposals: print only the document, full width. */
+@media print {
+  main {
+    padding: 0 !important;
+  }
+  .doc-paper {
+    max-width: none !important;
+    box-shadow: none !important;
+  }
+}
