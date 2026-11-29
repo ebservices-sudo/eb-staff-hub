@@ -206,7 +206,7 @@ export function CommandPalette({
                   <Item
                     icon={FileText}
                     label={t("pal.create_offer")}
-                    onSelect={() => go(() => navigate({ to: "/proposals/new" }))}
+                    onSelect={() => go(() => navigate({ to: "/cmimore" }))}
                   />
                 </CommandPrimitive.Group>
                 <CommandPrimitive.Group heading={t("pal.go_to")}>

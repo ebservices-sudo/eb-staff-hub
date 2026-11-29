@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft, CalendarPlus, CheckCircle2, CircleDot, MessageCircle, Pencil, Phone, PhoneIncoming,
-  PhoneOutgoing, StickyNote,
+  PhoneOutgoing, Receipt, StickyNote,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
@@ -228,6 +228,11 @@ function LeadDetail() {
               <a href={wa} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a>
             </Button>
           )}
+          <Button variant="outline" asChild>
+            <Link to="/cmimore" search={{ lead: lead.id } as never}>
+              <Receipt /> Krijo çmimore
+            </Link>
+          </Button>
           <Button variant="outline" onClick={() => setEdit(true)}>
             <Pencil /> {t("common.edit")}
           </Button>

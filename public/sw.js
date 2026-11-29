@@ -3,7 +3,7 @@
   Caches only the app's static files (scripts, styles, fonts, icons) so it opens fast
   and can be installed. Client data is never cached: every Supabase request goes to the network.
 */
-const CACHE = "eb-hub-static-v1";
+const CACHE = "eb-hub-static-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 

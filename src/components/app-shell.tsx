@@ -13,6 +13,7 @@ import {
   MoreHorizontal,
   Phone,
   Plus,
+  Receipt,
   Search,
   Sun,
   User,
@@ -101,6 +102,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
     { to: "/pipeline", label: t("nav.pipeline"), icon: GitBranch },
   ];
   const docs: NavItem[] = [
+    { to: "/cmimore", label: t("nav.cmimore"), icon: Receipt },
     { to: "/proposals", label: t("nav.proposals"), icon: FileText },
     { to: "/contracts", label: t("nav.contracts"), icon: FileSignature },
   ];

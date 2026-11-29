@@ -7,6 +7,7 @@ export const uiSq: Record<string, string> = {
   "nav.calls_short": "Thirrjet",
   "nav.more": "Më shumë",
   "nav.profile": "Profili im",
+  "nav.cmimore": "Çmimorja",
   "nav.owner": "Administrimi",
   "nav.signout": "Dil",
 
@@ -39,7 +40,7 @@ export const uiSq: Record<string, string> = {
   "pal.actions": "Veprime të shpejta",
   "pal.go_to": "Shko te",
   "pal.settings": "Cilësimet",
-  "pal.create_offer": "Krijo ofertë",
+  "pal.create_offer": "Krijo çmimore",
   "pal.type_more": "Shkruani të paktën 2 shkronja.",
   "pal.no_results": "Asgjë nuk u gjet.",
 
@@ -100,6 +101,7 @@ export const uiEn: Record<string, string> = {
   "nav.calls_short": "Calls",
   "nav.more": "More",
   "nav.profile": "My profile",
+  "nav.cmimore": "Price list",
   "nav.owner": "Admin",
   "nav.signout": "Sign out",
 
@@ -132,7 +134,7 @@ export const uiEn: Record<string, string> = {
   "pal.actions": "Quick actions",
   "pal.go_to": "Go to",
   "pal.settings": "Settings",
-  "pal.create_offer": "Create offer",
+  "pal.create_offer": "Create price list",
   "pal.type_more": "Type at least 2 letters.",
   "pal.no_results": "Nothing found.",
 
