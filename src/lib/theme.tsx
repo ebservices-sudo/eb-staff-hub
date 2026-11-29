@@ -53,7 +53,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
     supabase.auth.getSession().then(({ data }) => fromSession(data.session?.user.user_metadata));
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" || event === "INITIAL_SESSION") fromSession(session?.user.user_metadata);
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION")
+        fromSession(session?.user.user_metadata);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
