@@ -1,9 +1,17 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { DeleteButton } from "@/components/delete-button";
+import { deleteDocument } from "@/lib/doc-delete";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ArrowLeft, Printer, Link2, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandDocument } from "@/components/brand-document";
@@ -14,9 +22,15 @@ export const Route = createFileRoute("/_authenticated/contracts/$id")({
   head: () => ({
     meta: [
       { title: "Contract — EB Services CRM" },
-      { name: "description", content: "View, share and print a branded EB Services client contract." },
+      {
+        name: "description",
+        content: "View, share and print a branded EB Services client contract.",
+      },
       { property: "og:title", content: "Contract — EB Services CRM" },
-      { property: "og:description", content: "View, share and print a branded EB Services client contract." },
+      {
+        property: "og:description",
+        content: "View, share and print a branded EB Services client contract.",
+      },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -70,12 +84,11 @@ function ContractDetailPage() {
 
   const remove = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("contracts").delete().eq("id", id);
-      if (error) throw error;
+      await deleteDocument({ kind: "contract", id, client: data!.client, leadId: data!.lead_id });
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["contracts"] });
-      toast.success(t("toast.deleted"));
+      toast.success("Kontrata u fshi.");
       navigate({ to: "/contracts" });
     },
     onError: () => toast.error(t("toast.error")),
@@ -139,27 +152,35 @@ function ContractDetailPage() {
         </button>
         <div className="flex items-center gap-2 flex-wrap">
           <Select value={data.status} onValueChange={(v) => updStatus.mutate(v as ContractStatus)}>
-            <SelectTrigger className="h-9 w-[160px] bg-muted/60 border-border rounded-full text-xs" aria-label={t("contract.status")}>
+            <SelectTrigger
+              className="h-9 w-[160px] bg-muted/60 border-border rounded-full text-xs"
+              aria-label={t("contract.status")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {CONTRACT_STATUSES.map((s) => (
-                <SelectItem key={s} value={s}>{t(`cstatus.${s}`)}</SelectItem>
+                <SelectItem key={s} value={s}>
+                  {t(`cstatus.${s}`)}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={copyLink}>
             <Link2 className="h-4 w-4 mr-1" /> {t("share.copy")}
           </Button>
-          <Button variant="outline" onClick={() => navigate({ to: "/contracts/$id/edit", params: { id } })}>
+          <Button
+            variant="outline"
+            onClick={() => navigate({ to: "/contracts/$id/edit", params: { id } })}
+          >
             <Pencil className="h-4 w-4 mr-1" /> {t("common.edit")}
           </Button>
-          <Button
-            variant="ghost"
-            onClick={() => { if (window.confirm(t("contract.delete_confirm"))) remove.mutate(); }}
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
+          <DeleteButton
+            title="Ta fshij këtë kontratë?"
+            description={`Kontrata për ${data.client} fshihet përgjithmonë, bashkë me lidhjen publike. Lead-i dhe propozimi nuk preken.`}
+            pending={remove.isPending}
+            onConfirm={() => remove.mutate()}
+          />
           <Button onClick={() => window.print()} className="">
             <Printer className="h-4 w-4 mr-1" /> {t("contract.print")}
           </Button>

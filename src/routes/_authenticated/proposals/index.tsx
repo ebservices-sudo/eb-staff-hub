@@ -1,6 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { FileText, Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { DeleteButton } from "@/components/delete-button";
+import { deleteDocument } from "@/lib/doc-delete";
+import { FileText, Pencil, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
@@ -39,6 +42,16 @@ function totalsOf(p: ProposalRow) {
 
 function ProposalsListPage() {
   const { t } = useT();
+  const qc = useQueryClient();
+  const remove = useMutation({
+    mutationFn: (p: ProposalRow) =>
+      deleteDocument({ kind: "proposal", id: p.id, client: p.client, leadId: p.lead_id }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proposals"] });
+      toast.success("Propozimi u fshi.");
+    },
+    onError: () => toast.error("Propozimi nuk u fshi. Provoni përsëri."),
+  });
   const { data: proposals = [], isLoading } = useQuery({
     queryKey: ["proposals"],
     queryFn: async () => {
@@ -90,52 +103,73 @@ function ProposalsListPage() {
           {proposals.map((p) => {
             const tot = totalsOf(p);
             return (
-              <Link
-                key={p.id}
-                to="/proposals/$id"
-                params={{ id: p.id }}
-                className="group rounded-xl border bg-card p-4 shadow-soft transition-colors hover:border-primary/40 sm:p-5"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d0d1c] text-white">
-                    <FileText className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold group-hover:text-primary">
-                          {p.client}
+              <div key={p.id} className="relative">
+                <Link
+                  to="/proposals/$id"
+                  params={{ id: p.id }}
+                  className="group block rounded-xl border bg-card p-4 pr-12 shadow-soft transition-colors hover:border-primary/40 sm:p-5 sm:pr-12"
+                >
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d0d1c] text-white">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="truncate font-semibold group-hover:text-primary">
+                            {p.client}
+                          </div>
+                          <div className="truncate text-xs text-muted-foreground">{p.title}</div>
                         </div>
-                        <div className="truncate text-xs text-muted-foreground">{p.title}</div>
-                      </div>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                          STATUS_STYLE[p.status] ?? STATUS_STYLE.draft,
-                        )}
-                      >
-                        {t(`pstatus.${p.status}`)}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-end justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">
-                        {fmtDate(p.created_at)}
-                        {p.valid_until ? ` · vlen deri ${fmtDate(p.valid_until)}` : ""}
-                      </span>
-                      <span className="text-right">
-                        <span className="block font-semibold tabular-nums text-heading">
-                          {fmtMoney(tot.oneTime)}
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                            STATUS_STYLE[p.status] ?? STATUS_STYLE.draft,
+                          )}
+                        >
+                          {t(`pstatus.${p.status}`)}
                         </span>
-                        {tot.monthly > 0 && (
-                          <span className="block text-xs tabular-nums text-muted-foreground">
-                            + {fmtMoney(tot.monthly)}/muaj
+                      </div>
+                      <div className="mt-3 flex items-end justify-between gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          {fmtDate(p.created_at)}
+                          {p.valid_until ? ` · vlen deri ${fmtDate(p.valid_until)}` : ""}
+                        </span>
+                        <span className="text-right">
+                          <span className="block font-semibold tabular-nums text-heading">
+                            {fmtMoney(tot.oneTime)}
                           </span>
-                        )}
-                      </span>
+                          {tot.monthly > 0 && (
+                            <span className="block text-xs tabular-nums text-muted-foreground">
+                              + {fmtMoney(tot.monthly)}/muaj
+                            </span>
+                          )}
+                        </span>
+                      </div>
                     </div>
                   </div>
+                </Link>
+                <div className="absolute right-2 top-2 flex flex-col items-center">
+                  {tot.fromCatalog && (
+                    <Link
+                      to="/cmimore"
+                      search={{ proposal: p.id } as never}
+                      aria-label="Ndrysho"
+                      title="Ndrysho"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Link>
+                  )}
+                  <DeleteButton
+                    compact
+                    title="Ta fshij këtë propozim?"
+                    description={`Propozimi për ${p.client} fshihet përgjithmonë, bashkë me lidhjen publike. Lead-i nuk preket.`}
+                    pending={remove.isPending}
+                    onConfirm={() => remove.mutate(p)}
+                  />
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>

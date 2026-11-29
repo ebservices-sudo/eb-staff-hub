@@ -15,6 +15,8 @@ import { priceOffer } from "@/lib/offer";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { logActivity } from "@/lib/crm";
 import { cn } from "@/lib/utils";
+import { DeleteButton } from "@/components/delete-button";
+import { deleteDocument } from "@/lib/doc-delete";
 import { CONTRACT_TERMS_DEFAULT } from "@/lib/catalog";
 
 type ProposalStatus = "draft" | "sent" | "viewed" | "accepted" | "rejected";
@@ -131,6 +133,17 @@ function ProposalDetailPage() {
     onError: () => toast.error(t("toast.error")),
   });
 
+  const remove = useMutation({
+    mutationFn: () =>
+      deleteDocument({ kind: "proposal", id, client: data!.client, leadId: data!.lead_id }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["proposals"] });
+      toast.success("Propozimi u fshi.");
+      navigate({ to: "/proposals" });
+    },
+    onError: () => toast.error("Propozimi nuk u fshi. Provoni përsëri."),
+  });
+
   if (isLoading || !data)
     return (
       <div className="mx-auto max-w-5xl rounded-xl border bg-card">
@@ -216,6 +229,12 @@ function ProposalDetailPage() {
             <Button onClick={offer ? downloadPdf : () => window.print()}>
               <Download /> Shkarko PDF
             </Button>
+            <DeleteButton
+              title="Ta fshij këtë propozim?"
+              description={`Propozimi për ${data.client} fshihet përgjithmonë, bashkë me lidhjen publike. Lead-i dhe kontratat e krijuara nga ky propozim nuk preken.`}
+              pending={remove.isPending}
+              onConfirm={() => remove.mutate()}
+            />
           </div>
         </div>
 
