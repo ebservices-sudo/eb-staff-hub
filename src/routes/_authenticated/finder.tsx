@@ -40,6 +40,7 @@ import {
   mapsSearchLink,
   nameKey,
   type FoundBusiness,
+  type Quality,
 } from "@/lib/finder";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +73,7 @@ function FinderPage() {
   const [failed, setFailed] = useState(false);
   const [onlyNoWebsite, setOnlyNoWebsite] = useState(false);
   const [onlyPhone, setOnlyPhone] = useState(false);
-  const [onlyQuality, setOnlyQuality] = useState(false);
+  const [tier, setTier] = useState<"all" | Quality>("all");
   const [selected, setSelected] = useState<string[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -155,12 +156,18 @@ function FinderPage() {
     }
   }
 
-  const visible = (results ?? []).filter(
-    (b) =>
-      (!onlyNoWebsite || !b.website) &&
-      (!onlyPhone || !!b.phone) &&
-      (!onlyQuality || b.quality === "high"),
+  // Website/phone filters first; the quality buttons then show exact counts of what remains.
+  const base = (results ?? []).filter(
+    (b) => (!onlyNoWebsite || !b.website) && (!onlyPhone || !!b.phone),
   );
+  const tierCount = (q: "all" | Quality) =>
+    q === "all" ? base.length : base.filter((b) => b.quality === q).length;
+  const visible = tier === "all" ? base : base.filter((b) => b.quality === tier);
+  const resetFilters = () => {
+    setOnlyNoWebsite(false);
+    setOnlyPhone(false);
+    setTier("all");
+  };
 
   const addLeads = useMutation({
     mutationFn: async (items: FoundBusiness[]) => {
@@ -277,10 +284,6 @@ function FinderPage() {
             <Checkbox checked={onlyPhone} onCheckedChange={(v) => setOnlyPhone(v === true)} />
             Vetëm me telefon
           </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <Checkbox checked={onlyQuality} onCheckedChange={(v) => setOnlyQuality(v === true)} />
-            Vetëm lead-e cilësore
-          </label>
           <a
             href={mapsSearchLink(niche, city)}
             target="_blank"
@@ -327,6 +330,29 @@ function FinderPage() {
         </div>
       ) : (
         <>
+          <div className="mb-3 flex flex-wrap gap-2">
+            {(["all", "high", "medium", "low"] as const).map((q) => (
+              <button
+                key={q}
+                onClick={() => setTier(q)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-sm",
+                  tier === q
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {q === "all"
+                  ? "Të gjitha"
+                  : q === "high"
+                    ? "Cilësore"
+                    : q === "medium"
+                      ? "Mesatare"
+                      : "Të dobëta"}{" "}
+                <span className="tabular-nums opacity-80">{tierCount(q)}</span>
+              </button>
+            ))}
+          </div>
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <label className="flex cursor-pointer items-center gap-2 text-sm">
               <Checkbox
@@ -334,10 +360,6 @@ function FinderPage() {
                 onCheckedChange={(v) => setSelected(v ? selectable.map((b) => b.key) : [])}
               />
               {visible.length} biznese
-              {(() => {
-                const n = visible.filter((b) => b.quality === "high").length;
-                return n ? ` · ${n} cilësore` : "";
-              })()}
               {results.length !== visible.length ? ` (nga ${results.length})` : ""}
             </label>
             {selected.length > 0 && (
@@ -362,7 +384,27 @@ function FinderPage() {
               <EmptyState
                 icon={ScanSearch}
                 title="Asgjë me këta filtra"
-                description="Hiqni filtrat ose rritni rrezen."
+                description={
+                  [
+                    onlyNoWebsite && "'Vetëm pa website'",
+                    onlyPhone && "'Vetëm me telefon' (shumë biznese nuk e kanë telefonin në hartë)",
+                    tier !== "all" && "grupi i zgjedhur i cilësisë",
+                  ].filter(Boolean).length
+                    ? `Rezultatet i fsheh: ${[
+                        onlyNoWebsite && "'Vetëm pa website'",
+                        onlyPhone &&
+                          "'Vetëm me telefon' (shumë biznese nuk e kanë telefonin në hartë)",
+                        tier !== "all" && "grupi i zgjedhur i cilësisë",
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}.`
+                    : "Rritni rrezen ose zgjidhni qytet tjetër."
+                }
+                action={
+                  <Button variant="outline" onClick={resetFilters}>
+                    Hiq filtrat
+                  </Button>
+                }
               />
             </div>
           ) : (
