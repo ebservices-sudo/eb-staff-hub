@@ -78,10 +78,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: `${DEFAULT_BRAND.appName}` },
       { name: "description", content: `CRM i brendshëm i ${DEFAULT_BRAND.name}: lead-et, telefonatat, ndjekjet dhe ofertat.` },
       { name: "robots", content: "noindex" },
-      { name: "theme-color", content: "#0d0d1c" },
+      // Status bar matches the white top bar.
+      { name: "theme-color", content: "#ffffff" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      // "default" keeps the app below the iPhone status bar (clock, battery).
+      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "EB Hub" },
       { property: "og:title", content: DEFAULT_BRAND.appName },
       { property: "og:type", content: "website" },

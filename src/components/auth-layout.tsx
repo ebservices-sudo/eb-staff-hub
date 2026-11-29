@@ -43,7 +43,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex flex-col bg-background px-5 py-6 sm:px-10">
+      <main className="flex flex-col bg-background px-5 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))] sm:px-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 lg:invisible">
             <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-lg" />

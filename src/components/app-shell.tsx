@@ -219,7 +219,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/85 px-4 backdrop-blur print:hidden lg:px-8">
+        <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center gap-2 border-b bg-card/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden lg:px-8">
           <Link to="/dashboard" className="flex items-center gap-2 lg:hidden">
             <img src="/icons/icon-192.png" alt="" className="h-7 w-7 rounded-md" />
             <span className="font-bold" style={{ fontFamily: "var(--font-display)" }}>
