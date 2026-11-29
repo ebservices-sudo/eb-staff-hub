@@ -9,7 +9,7 @@ import {
   type GroupId,
   type Service,
 } from "@/lib/catalog";
-import { discountLabel, priceOffer, type Offer, type PricedLine } from "@/lib/offer";
+import { discountLabel, priceOf, priceOffer, type Offer, type PricedLine } from "@/lib/offer";
 import { fmtDate, fmtMoney } from "@/lib/format";
 import { useBrand, type Brand } from "@/lib/brand";
 
@@ -62,11 +62,11 @@ export function CmimorjaDocument({ offer }: { offer?: Offer | null }) {
         />
         <GroupBlock
           group="online"
-          items={SERVICES.filter((s) => s.group === "online").map(asLine)}
+          items={SERVICES.filter((s) => s.group === "online").map((x) => asLine(x, offer))}
         />
         <GroupBlock
           group="social"
-          items={SERVICES.filter((s) => s.group === "social").map(asLine)}
+          items={SERVICES.filter((s) => s.group === "social").map((x) => asLine(x, offer))}
         />
       </InnerPage>,
       <InnerPage key="p3" brand={brand} right={headerRight} page={3}>
@@ -77,19 +77,35 @@ export function CmimorjaDocument({ offer }: { offer?: Offer | null }) {
         />
         <GroupBlock
           group="automation"
-          items={SERVICES.filter((s) => s.group === "automation" && !s.replaces).map(asLine)}
+          items={SERVICES.filter((s) => s.group === "automation" && !s.replaces).map((x) =>
+            asLine(x, offer),
+          )}
         />
-        <BundleStrip service={SERVICES.find((s) => s.id === "chatbot_crm")!} />
+        <BundleStrip
+          service={SERVICES.find((s) => s.id === "chatbot_crm")!}
+          price={priceOf(offer, SERVICES.find((s) => s.id === "chatbot_crm")!)}
+        />
         <Terms />
         <Cta brand={brand} />
       </InnerPage>,
     );
   } else {
     const lines = totals!.lines;
-    const groups = GROUPS.map((g) => ({
-      id: g.id,
-      items: lines.filter((l) => l.service.group === g.id),
-    })).filter((g) => g.items.length);
+    const groups = GROUPS.map((g) => {
+      const items = lines.filter((l) => l.service.group === g.id);
+      // Ads/design: whenever one package is in the offer, show all three side by side
+      // (like the printed price list) so the client sees the options. Totals use only
+      // the chosen package.
+      if (g.id === "social" && items.length) {
+        return {
+          id: g.id,
+          items: SERVICES.filter((x) => x.group === "social").map(
+            (x) => items.find((l) => l.service.id === x.id) ?? asLine(x, offer),
+          ),
+        };
+      }
+      return { id: g.id, items };
+    }).filter((g) => g.items.length);
     // Two service groups per page.
     for (let i = 0; i < groups.length; i += 2) {
       const chunk = groups.slice(i, i + 2);
@@ -129,8 +145,9 @@ export function CmimorjaDocument({ offer }: { offer?: Offer | null }) {
   );
 }
 
-function asLine(service: Service): PricedLine {
-  return { service, qty: 1, unitPrice: service.price, total: service.price, free: false };
+function asLine(service: Service, offer?: Offer | null): PricedLine {
+  const price = priceOf(offer, service);
+  return { service, qty: 1, unitPrice: price, total: price, free: false };
 }
 
 /* ---------- Page shells ---------- */
@@ -534,7 +551,7 @@ function PriceCard({ line, dark, wide }: { line: PricedLine; dark?: boolean; wid
                 textDecoration: "line-through",
               }}
             >
-              {fmtMoney(s.price)}
+              {fmtMoney(line.unitPrice)}
             </span>
           </>
         ) : (
@@ -547,7 +564,7 @@ function PriceCard({ line, dark, wide }: { line: PricedLine; dark?: boolean; wid
                 color: dark ? "#fff" : C.indigo,
               }}
             >
-              {fmtMoney(s.price)}
+              {fmtMoney(line.unitPrice)}
             </span>
             <span style={{ fontSize: 11, color: dark ? "#B7BCCB" : C.muted }}>
               {PRICE_SUFFIX[s.billing]}
@@ -614,7 +631,7 @@ function PriceCard({ line, dark, wide }: { line: PricedLine; dark?: boolean; wid
   );
 }
 
-function BundleStrip({ service }: { service: Service }) {
+function BundleStrip({ service, price }: { service: Service; price: number }) {
   return (
     <div
       className="flex items-center justify-between"
@@ -625,9 +642,7 @@ function BundleStrip({ service }: { service: Service }) {
         <div style={{ fontSize: 11, color: "#3D4A6B", marginTop: 4 }}>{service.description}</div>
       </div>
       <div className="flex items-baseline" style={{ gap: 6 }}>
-        <span style={{ fontSize: 30, fontWeight: 800, color: C.indigo }}>
-          {fmtMoney(service.price)}
-        </span>
+        <span style={{ fontSize: 30, fontWeight: 800, color: C.indigo }}>{fmtMoney(price)}</span>
         <span style={{ fontSize: 11, color: C.indigo }}>/muaj</span>
       </div>
     </div>

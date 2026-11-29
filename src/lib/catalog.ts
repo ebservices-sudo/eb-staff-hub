@@ -1,6 +1,6 @@
 /**
  * Service catalog: the single source of prices. Copied word for word from the
- * "Çmimorja" PDF. Later this moves to the `services` table so owners can edit it
+ * "Çmimorja" PDF (website raised to 350 € as the default). Later this moves to the `services` table so owners can edit it
  * in the app; until then, change prices only here.
  */
 
@@ -45,7 +45,7 @@ export const SERVICES: Service[] = [
     id: "website",
     group: "online",
     name: "Website + domain",
-    price: 300,
+    price: 350,
     billing: "one_time",
     description: "Website profesional që punon shpejt dhe duket mirë në telefon.",
     includes: [

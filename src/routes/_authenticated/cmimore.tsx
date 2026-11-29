@@ -22,6 +22,7 @@ import { GROUPS, PRICE_SUFFIX, SERVICES } from "@/lib/catalog";
 import {
   discountLabel,
   emptyOffer,
+  priceOf,
   priceOffer,
   toggleService,
   type Offer,
@@ -100,6 +101,16 @@ function CmimorePage() {
       ...o,
       lines: o.lines.map((l) => (l.serviceId === id ? { ...l, qty: Math.max(1, qty || 1) } : l)),
     }));
+  /** Client-specific price; typing the catalog price again removes the override. */
+  const setPrice = (id: string, value: number | null) =>
+    setOffer((o) => {
+      const base = SERVICES.find((x) => x.id === id)?.price;
+      const prices = { ...(o.prices ?? {}) };
+      if (value === null || value === base || !Number.isFinite(value) || value < 0)
+        delete prices[id];
+      else prices[id] = value;
+      return { ...o, prices };
+    });
   const setDiscount = (patch: Partial<OfferDiscount> | null) =>
     setOffer((o) => ({
       ...o,
@@ -262,24 +273,28 @@ function CmimorePage() {
                       const on = selected(s.id);
                       return (
                         <div key={s.id} className={cn("rounded-lg px-2 py-2", on && "bg-accent")}>
-                          <label className="flex cursor-pointer items-center gap-3">
-                            <Checkbox
-                              checked={on}
-                              onCheckedChange={() => setOffer((o) => toggleService(o, s.id))}
+                          <div className="flex items-center gap-3">
+                            <label className="flex flex-1 cursor-pointer items-center gap-3">
+                              <Checkbox
+                                checked={on}
+                                onCheckedChange={() => setOffer((o) => toggleService(o, s.id))}
+                              />
+                              <span className="flex-1 text-sm">
+                                {s.name}
+                                {s.recommended && (
+                                  <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                                    Rekomandohet
+                                  </span>
+                                )}
+                              </span>
+                            </label>
+                            <PriceInput
+                              value={priceOf(offer, s)}
+                              base={s.price}
+                              suffix={PRICE_SUFFIX[s.billing]}
+                              onChange={(v) => setPrice(s.id, v)}
                             />
-                            <span className="flex-1 text-sm">
-                              {s.name}
-                              {s.recommended && (
-                                <span className="ml-1.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
-                                  Rekomandohet
-                                </span>
-                              )}
-                            </span>
-                            <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-                              {fmtMoney(s.price)}{" "}
-                              <span className="text-xs">{PRICE_SUFFIX[s.billing]}</span>
-                            </span>
-                          </label>
+                          </div>
                           {on && s.billing === "per_location" && (
                             <div className="ml-7 mt-2 flex items-center gap-2 text-sm">
                               <span className="text-muted-foreground">Lokacione:</span>
@@ -394,6 +409,62 @@ function CmimorePage() {
 
         <Preview offer={offer} hidden={tab === "edit"} />
       </div>
+    </div>
+  );
+}
+
+/** Editable price next to each service. Shows the base price when it was changed. */
+function PriceInput({
+  value,
+  base,
+  suffix,
+  onChange,
+}: {
+  value: number;
+  base: number;
+  suffix: string;
+  onChange: (v: number | null) => void;
+}) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText(String(value)), [value]);
+  const custom = value !== base;
+  return (
+    <div className="flex shrink-0 flex-col items-end">
+      <div className="flex items-center gap-1.5">
+        <div
+          className={cn(
+            "flex h-8 items-center rounded-md border bg-background pr-2 text-sm",
+            custom && "border-primary ring-1 ring-primary/30",
+          )}
+        >
+          <input
+            type="number"
+            inputMode="decimal"
+            min={0}
+            aria-label="Çmimi"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (e.target.value !== "") onChange(Number(e.target.value));
+            }}
+            onBlur={() => {
+              if (text === "") onChange(null);
+            }}
+            className="h-full w-16 bg-transparent pl-2 text-right tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+          />
+          <span className="pl-0.5 text-muted-foreground">€</span>
+        </div>
+        <span className="w-14 text-xs text-muted-foreground">{suffix}</span>
+      </div>
+      {custom && (
+        <button
+          type="button"
+          onClick={() => onChange(null)}
+          className="mr-14 mt-0.5 text-[11px] text-muted-foreground hover:text-foreground"
+        >
+          Bazë {fmtMoney(base)} · Rikthe
+        </button>
+      )}
     </div>
   );
 }

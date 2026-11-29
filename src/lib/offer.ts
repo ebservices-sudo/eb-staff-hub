@@ -20,6 +20,20 @@ export interface Offer {
   lines: OfferLine[];
   discount: OfferDiscount | null;
   validUntil: string; // yyyy-mm-dd
+  /** Price changed for this client only (service id → €). The catalog stays the same. */
+  prices?: Record<string, number>;
+}
+
+/** The price used in this offer: the client-specific price if set, else the catalog price. */
+export function priceOf(offer: Offer | null | undefined, service: Service): number {
+  const custom = offer?.prices?.[service.id];
+  return typeof custom === "number" && Number.isFinite(custom) && custom >= 0
+    ? custom
+    : service.price;
+}
+
+export function isCustomPrice(offer: Offer | null | undefined, service: Service) {
+  return priceOf(offer, service) !== service.price;
 }
 
 export interface PricedLine {
@@ -49,7 +63,15 @@ export function defaultValidUntil(days = 30) {
 }
 
 export function emptyOffer(client = "", leadId: string | null = null): Offer {
-  return { leadId, client, intro: "", lines: [], discount: null, validUntil: defaultValidUntil() };
+  return {
+    leadId,
+    client,
+    intro: "",
+    lines: [],
+    discount: null,
+    validUntil: defaultValidUntil(),
+    prices: {},
+  };
 }
 
 /** Recalculates every price from the catalog; unknown service ids are dropped. */
@@ -60,7 +82,7 @@ export function priceOffer(offer: Offer): OfferTotals {
   const lines: PricedLine[] = SERVICES.filter((s) => valid.some((l) => l.serviceId === s.id)).map(
     (service) => {
       const qty = Math.max(1, Math.round(valid.find((l) => l.serviceId === service.id)!.qty || 1));
-      const unitPrice = service.price;
+      const unitPrice = priceOf(offer, service);
       const free = service.id === "facebook" && hasMonthly;
       return {
         service,
