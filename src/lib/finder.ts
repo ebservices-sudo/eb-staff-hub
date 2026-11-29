@@ -4,6 +4,8 @@
  * Coverage depends on what has been mapped; Google Places can be added later for ratings.
  */
 import { normalizePhone } from "./phone";
+import { assessLead, type Quality } from "./lead-quality";
+export type { Quality };
 
 export interface Niche {
   id: string;
@@ -129,19 +131,35 @@ export interface FoundBusiness {
   lat: number;
   lon: number;
   osmUrl: string;
+  brand: string | null;
+  /** Branches with the same name found in this search. */
+  locations: number;
   score: number;
+  quality: Quality;
+  /** Why they can likely pay, what they lack, and what to offer first. */
+  budget: string[];
+  gaps: string[];
+  offer: string;
+  description: string;
+  /** Kept for older cached results and lead notes. */
   pitch: string;
 }
 
+/** Public Overpass servers. All are asked at once; the first good answer wins. */
 const ENDPOINTS = [
   "https://overpass-api.de/api/interpreter",
   "https://overpass.private.coffee/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
 ];
+
+/** Give up after this long, so the page never spins for minutes. */
+export const SEARCH_TIMEOUT_MS = 25_000;
 
 function buildQuery(niche: Niche, city: City, radiusKm: number) {
   const r = Math.round(radiusKm * 1000);
   const parts = niche.filters.map((f) => `nwr${f}(around:${r},${city.lat},${city.lon});`).join("");
-  return `[out:json][timeout:25];(${parts});out center tags 300;`;
+  return `[out:json][timeout:20];(${parts});out center tags 300;`;
 }
 
 type OsmElement = {
@@ -167,54 +185,56 @@ const CATEGORY: Record<string, string> = {
   laboratory: "Laborator",
 };
 
-/** Simple, explainable fit score (1–10) and a first pitch, in Albanian. */
-export function scoreBusiness(b: Omit<FoundBusiness, "score" | "pitch">): {
-  score: number;
-  pitch: string;
-} {
-  let score = 5;
-  if (!b.website) score += 2;
-  if (b.phone) score += 1;
-  else score -= 2;
-  if (b.facebook || b.instagram) score += 1;
-  if (b.hours) score += 1;
-  score = Math.max(1, Math.min(10, score));
-
-  let pitch: string;
-  if (!b.website && !b.facebook && !b.instagram)
-    pitch = "Nuk ka website as rrjete sociale: fillo me Website + Google Maps.";
-  else if (!b.website) pitch = "Ka rrjete sociale por jo website: ofroji Website + domain.";
-  else if (!b.facebook && !b.instagram)
-    pitch = "Ka website por jo rrjete sociale: Rregullimi i Facebook-ut + Meta Ads.";
-  else pitch = "Ka website dhe rrjete sociale: Meta Ads + dizajn për më shumë termine.";
-  return { score, pitch };
-}
-
 export async function findBusinesses(
   niche: Niche,
   city: City,
   radiusKm: number,
+  signal?: AbortSignal,
 ): Promise<FoundBusiness[]> {
-  const body = new URLSearchParams({ data: buildQuery(niche, city, radiusKm) });
-  let json: { elements?: OsmElement[] } | null = null;
-  let lastError: unknown = null;
-  for (const url of ENDPOINTS) {
-    try {
-      const res = await fetch(url, { method: "POST", body });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      json = await res.json();
-      break;
-    } catch (e) {
-      lastError = e;
-    }
+  const query = buildQuery(niche, city, radiusKm);
+  const controllers = ENDPOINTS.map(() => new AbortController());
+  const abortAll = () => controllers.forEach((c) => c.abort());
+  const timer = setTimeout(abortAll, SEARCH_TIMEOUT_MS);
+  signal?.addEventListener("abort", abortAll);
+
+  let json: { elements?: OsmElement[] };
+  try {
+    json = await Promise.any(
+      ENDPOINTS.map(async (url, i) => {
+        const res = await fetch(url, {
+          method: "POST",
+          body: new URLSearchParams({ data: query }),
+          signal: controllers[i].signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = (await res.json()) as { elements?: OsmElement[]; remark?: string };
+        // Overpass reports its own timeouts as a "remark" with no results.
+        if (!data.elements?.length && data.remark) throw new Error(data.remark);
+        return data;
+      }),
+    );
+  } catch {
+    throw new Error(signal?.aborted ? "cancelled" : "unavailable");
+  } finally {
+    clearTimeout(timer);
+    abortAll(); // stop the slower servers once one has answered
+    signal?.removeEventListener("abort", abortAll);
   }
-  if (!json) throw lastError ?? new Error("Overpass unavailable");
+
+  // Count branches (same name, or same brand) before removing duplicates.
+  const count = new Map<string, number>();
+  const nameOf = (t: Record<string, string>) => t.name || t["name:sq"] || t.brand || "";
+  for (const el of json.elements ?? []) {
+    const t = el.tags ?? {};
+    const k = (t.brand || nameOf(t)).trim().toLowerCase();
+    if (k) count.set(k, (count.get(k) ?? 0) + 1);
+  }
 
   const seen = new Set<string>();
   const out: FoundBusiness[] = [];
   for (const el of json.elements ?? []) {
     const t = el.tags ?? {};
-    const name = t.name || t["name:sq"] || t.brand;
+    const name = nameOf(t);
     if (!name) continue;
     const lat = el.lat ?? el.center?.lat;
     const lon = el.lon ?? el.center?.lon;
@@ -241,13 +261,29 @@ export async function findBusinesses(
       instagram: t["contact:instagram"] || t.instagram || null,
       email: t.email || t["contact:email"] || null,
       hours: t.opening_hours || null,
+      brand: t.brand || t.operator || null,
+      locations: count.get((t.brand || name).trim().toLowerCase()) ?? 1,
       lat,
       lon,
       osmUrl: `https://www.openstreetmap.org/${el.type}/${el.id}`,
     };
-    out.push({ ...base, ...scoreBusiness(base) });
+    const q = assessLead({ nicheId: niche.id, ...base });
+    out.push({
+      ...base,
+      score: q.score,
+      quality: q.quality,
+      budget: q.budget,
+      gaps: q.gaps,
+      offer: q.offer.text,
+      description: q.description,
+      pitch: `Ofroji: ${q.offer.text}`,
+    });
   }
-  return out.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const rank: Record<Quality, number> = { high: 0, medium: 1, low: 2 };
+  return out.sort(
+    (a, b) =>
+      rank[a.quality] - rank[b.quality] || b.score - a.score || a.name.localeCompare(b.name),
+  );
 }
 
 export const mapsLink = (b: Pick<FoundBusiness, "name" | "lat" | "lon">) =>
@@ -259,7 +295,7 @@ export const adLibraryLink = (name: string) =>
 export const ARBK_URL = "https://arbk.rks-gov.net/";
 
 export function cacheKey(nicheId: string, city: string, radius: number) {
-  return `eb.finder.${nicheId}.${city}.${radius}`;
+  return `eb.finder.v2.${nicheId}.${city}.${radius}`;
 }
 
 /** Normalized key to spot businesses that are already leads. */

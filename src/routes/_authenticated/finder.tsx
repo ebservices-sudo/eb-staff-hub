@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   Check,
@@ -31,6 +31,7 @@ import { displayPhone, normalizePhone, phoneKey } from "@/lib/phone";
 import {
   ARBK_URL,
   CITIES,
+  SEARCH_TIMEOUT_MS,
   NICHES,
   adLibraryLink,
   cacheKey,
@@ -71,7 +72,18 @@ function FinderPage() {
   const [failed, setFailed] = useState(false);
   const [onlyNoWebsite, setOnlyNoWebsite] = useState(false);
   const [onlyPhone, setOnlyPhone] = useState(false);
+  const [onlyQuality, setOnlyQuality] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
+  const [elapsed, setElapsed] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Seconds counter while a search runs.
+  useEffect(() => {
+    if (!loading) return;
+    setElapsed(0);
+    const id = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [loading]);
 
   const niche = NICHES.find((n) => n.id === nicheId)!;
   const city = CITIES.find((c) => c.name === cityName)!;
@@ -105,9 +117,12 @@ function FinderPage() {
         return;
       }
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     try {
-      const data = await findBusinesses(niche, city, radius);
+      const data = await findBusinesses(niche, city, radius, controller.signal);
       setResults(data);
       try {
         localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
@@ -115,17 +130,27 @@ function FinderPage() {
         /* ignore */
       }
       if (!data.length) toast.message("Asnjë biznes nuk u gjet në hartë për këtë kërkim.");
-    } catch {
-      setFailed(true);
+    } catch (e) {
       setResults(null);
-      toast.error("Kërkimi nuk funksionoi. Provoni përsëri pas pak.");
+      if ((e as Error).message === "cancelled") {
+        toast.message("Kërkimi u anulua.");
+      } else {
+        setFailed(true);
+        toast.error(
+          "Serverët e hartës nuk u përgjigjën në kohë. Provoni përsëri, ose me rreze më të vogël.",
+        );
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setLoading(false);
     }
   }
 
   const visible = (results ?? []).filter(
-    (b) => (!onlyNoWebsite || !b.website) && (!onlyPhone || !!b.phone),
+    (b) =>
+      (!onlyNoWebsite || !b.website) &&
+      (!onlyPhone || !!b.phone) &&
+      (!onlyQuality || b.quality === "high"),
   );
 
   const addLeads = useMutation({
@@ -149,7 +174,7 @@ function FinderPage() {
           b.facebook ? `Facebook: ${b.facebook}` : "",
           b.instagram ? `Instagram: ${b.instagram}` : "",
           b.hours ? `Orari: ${b.hours}` : "",
-          `Ideja: ${b.pitch}`,
+          b.description ?? `Ideja: ${b.pitch}`,
         ]
           .filter(Boolean)
           .join("\n"),
@@ -243,6 +268,10 @@ function FinderPage() {
             <Checkbox checked={onlyPhone} onCheckedChange={(v) => setOnlyPhone(v === true)} />
             Vetëm me telefon
           </label>
+          <label className="flex cursor-pointer items-center gap-2">
+            <Checkbox checked={onlyQuality} onCheckedChange={(v) => setOnlyQuality(v === true)} />
+            Vetëm lead-e cilësore
+          </label>
           <a
             href={mapsSearchLink(niche, city)}
             target="_blank"
@@ -256,6 +285,18 @@ function FinderPage() {
 
       {loading ? (
         <div className="rounded-xl border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 text-sm">
+            <span className="flex items-center gap-2">
+              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              Duke kërkuar {niche.label.toLowerCase()} në {city.name}… {elapsed}s
+              <span className="hidden text-muted-foreground sm:inline">
+                (zakonisht 3–10 sekonda, ndalet vetë pas {Math.round(SEARCH_TIMEOUT_MS / 1000)}s)
+              </span>
+            </span>
+            <Button size="sm" variant="outline" onClick={() => abortRef.current?.abort()}>
+              Anulo
+            </Button>
+          </div>
           <ListSkeleton rows={6} />
         </div>
       ) : results === null ? (
@@ -265,7 +306,7 @@ function FinderPage() {
             title={failed ? "Kërkimi nuk funksionoi" : "Gati për kërkim"}
             description={
               failed
-                ? "Shërbimi i hartës nuk u përgjigj. Provoni përsëri pas pak, ose hapeni kërkimin në Google Maps."
+                ? "Serverët e hartës ishin të ngarkuar. Provoni përsëri pas pak, zgjidhni rreze më të vogël, ose hapeni kërkimin në Google Maps."
                 : "Të dhënat vijnë nga OpenStreetMap (falas dhe e lejuar). Disa biznese mund të mungojnë; për ato përdorni butonin 'Hape edhe në Google Maps' dhe shtojini me +."
             }
             action={
@@ -284,6 +325,10 @@ function FinderPage() {
                 onCheckedChange={(v) => setSelected(v ? selectable.map((b) => b.key) : [])}
               />
               {visible.length} biznese
+              {(() => {
+                const n = visible.filter((b) => b.quality === "high").length;
+                return n ? ` · ${n} cilësore` : "";
+              })()}
               {results.length !== visible.length ? ` (nga ${results.length})` : ""}
             </label>
             {selected.length > 0 && (
@@ -340,7 +385,7 @@ function FinderPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-semibold">{b.name}</span>
-                          <ScoreBadge score={b.score} />
+                          <QualityBadge quality={b.quality} score={b.score} />
                           {!b.website && (
                             <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
                               Pa website
@@ -361,9 +406,22 @@ function FinderPage() {
                             .filter(Boolean)
                             .join(" · ")}
                         </div>
-                        <p className="mt-1.5 text-sm">
-                          <span className="font-medium text-primary">Ideja:</span> {b.pitch}
-                        </p>
+                        {b.budget ? (
+                          <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-3">
+                            <dt className="font-medium text-muted-foreground">Buxheti</dt>
+                            <dd>{b.budget.length ? b.budget.join(", ") : "pa sinjale të qarta"}</dd>
+                            <dt className="font-medium text-muted-foreground">Mungon</dt>
+                            <dd>
+                              {b.gaps.length ? b.gaps.join("; ") : "duket i rregulluar online"}
+                            </dd>
+                            <dt className="font-medium text-primary">Ofroji</dt>
+                            <dd className="font-medium">{b.offer}</dd>
+                          </dl>
+                        ) : (
+                          <p className="mt-1.5 text-sm">
+                            <span className="font-medium text-primary">Ideja:</span> {b.pitch}
+                          </p>
+                        )}
                         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                           {b.website && (
                             <a
@@ -463,20 +521,28 @@ function FinderPage() {
   );
 }
 
-function ScoreBadge({ score }: { score: number }) {
+const QUALITY_LABEL = {
+  high: "Lead cilësor",
+  medium: "Mesatar",
+  low: "I dobët",
+} as const;
+
+/** Quality tier plus the 1–10 fit score. */
+function QualityBadge({ quality, score }: { quality?: FoundBusiness["quality"]; score: number }) {
+  const q = quality ?? (score >= 8 ? "high" : score >= 6 ? "medium" : "low");
   return (
     <span
-      title="Sa i përshtatshëm është për ne (1–10)"
+      title="Buxheti i mundshëm × çka u mungon (1–10)"
       className={cn(
-        "rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums",
-        score >= 8
+        "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+        q === "high"
           ? "bg-primary text-primary-foreground"
-          : score >= 6
+          : q === "medium"
             ? "bg-primary/10 text-primary"
             : "bg-muted text-muted-foreground",
       )}
     >
-      {score}/10
+      {QUALITY_LABEL[q]} · {score}/10
     </span>
   );
 }
