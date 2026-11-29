@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ExportData } from "@/components/export-data";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -126,6 +127,8 @@ function ProfilePage() {
             />
           </div>
         </Panel>
+
+        <ExportData />
 
         <Panel title={t("profile.security")} bodyClassName="p-5">
           <form

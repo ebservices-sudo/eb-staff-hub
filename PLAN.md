@@ -254,6 +254,14 @@ For this I need: database access (see below), the keys above, and one approval s
 - **Not yet tested on real leads**: needs the migration + function applied in Lovable Cloud and the three keys.
 - The database is on **Lovable Cloud** (confirmed in the original brief), so activation goes through Lovable: see README → "Turning it on".
 
+## Moving off Lovable Cloud (in progress)
+1. ✅ New Supabase project `fcoynkpuhxgvkoezpxxq` (EB Services, Frankfurt, free plan): all 11 migrations applied, RLS on every table, new-user trigger in place.
+2. ✅ "Eksporto të dhënat" on Profili im (read-only JSON of every table).
+3. ⏳ You: in the new project set Site URL / Redirect URLs, turn off public sign-ups, add the two users.
+4. ⏳ You: export from the live site and send the file → I import it into the new project, mapping old user ids to the new ones by email.
+5. ⏳ Me: switch the site (`.env` + Netlify) to the new project, check counts together.
+6. ⏳ You: disconnect Lovable from GitHub, then delete the Lovable project. Revoke the Supabase access token.
+
 ## Expected running costs (estimates, verified in phases 6 and 8)
 - **Claude Sonnet 5.5**: $2 per million input tokens, $10 per million output tokens.
   - New offer (lead + call history + catalog ≈ 8–12k tokens in, ~2k out): **≈ $0.04–0.06**.
