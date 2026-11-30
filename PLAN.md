@@ -280,7 +280,7 @@ No email or SMS, no paid service. Migration `20261130120000_secret_pin.sql` (app
 1. ✅ New Supabase project `fcoynkpuhxgvkoezpxxq` (EB Services, Frankfurt, free plan): all 11 migrations applied, RLS on every table, new-user trigger in place.
 2. ✅ "Eksporto të dhënat" on Profili im (read-only JSON of every table).
 3. ⏳ You: in the new project set Site URL / Redirect URLs, turn off public sign-ups, add the two users.
-4. ⏳ You: export from the live site and send the file → I import it into the new project, mapping old user ids to the new ones by email.
+4. ✅ Export received (30.11.2026) and imported: 2 users (same ids), 48 leads, 56 calls, 23 tasks, 221 activities; verified identical row by row. Both owners are admin.
 5. ⏳ Me: switch the site (`.env` + Cloudflare) to the new project, check counts together. The secret PIN goes live with this step (needs `SUPABASE_SERVICE_ROLE_KEY` on Cloudflare).
 6. ⏳ You: disconnect Lovable from GitHub, then delete the Lovable project. Revoke the Supabase access token.
 
