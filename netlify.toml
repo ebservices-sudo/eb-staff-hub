@@ -1,9 +1,0 @@
-# Netlify build settings. Lovable's own builds ignore NITRO_PRESET, so this
-# file does not affect Lovable.
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NITRO_PRESET = "netlify"
-  NODE_VERSION = "22"

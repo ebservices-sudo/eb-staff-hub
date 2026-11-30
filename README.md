@@ -5,8 +5,8 @@ proposals, contracts, the business finder and Lead Score. Albanian first, Englis
 
 - **Hosting:** Cloudflare Workers (free), built from `main` (`npm run build` → `npx wrangler deploy`; config in
   `wrangler.jsonc`). The old Netlify site (https://eb-staff-hub.netlify.app) is being retired.
-- **Stack:** TanStack Start (React 19), Tailwind 4, shadcn/ui, Supabase (on Lovable Cloud)
-- **Plan and status:** [`PLAN.md`](PLAN.md) · original Lovable brief: [`docs/original-brief.md`](docs/original-brief.md)
+- **Stack:** TanStack Start (React 19), Tailwind 4, shadcn/ui, Supabase
+- **Plan and status:** [`PLAN.md`](PLAN.md) · original brief: [`docs/original-brief.md`](docs/original-brief.md)
 
 ## Run locally
 
@@ -42,8 +42,8 @@ Settings → Variables and Secrets → Add → type *Secret*).
 
 ## Lead Score ("Analizo")
 
-> **Currently switched off** (`FEATURES.leadScore` in `src/lib/features.ts`) until the database is moved off
-> Lovable Cloud. It works with **no paid keys**: PageSpeed runs without a key, Google Maps and Instagram numbers
+> **Currently switched off** (`FEATURES.leadScore` in `src/lib/features.ts`) until it has been tested end to end.
+> It works with **no paid keys**: PageSpeed runs without a key, Google Maps and Instagram numbers
 > can be typed in by hand, and without a Claude key the pitch is written by rules in code
 > (`supabase/functions/_shared/pitch-template.ts`). The keys below are optional and only make it automatic.
 
@@ -106,30 +106,17 @@ Optional: `MONTHLY_COST_CAP_USD` (default 20) and `META_GRAPH_VERSION` (default 
 
 ### Keys: where to paste them
 
-Never in the website code, Netlify or chat. They go into the **Supabase Edge Function secrets** of this project.
-The database runs on **Lovable Cloud**, so:
-
-- **In Lovable:** open the project → **Cloud** → **Secrets** and add each name above with its value. (If you can't
-  find it, ask Lovable's chat: "Add a secret named GOOGLE_API_KEY".)
-- **If the project is ever moved to your own Supabase:** Supabase dashboard → **Project Settings → Edge Functions →
-  Secrets**, or `supabase secrets set GOOGLE_API_KEY=...`.
+Never in the website code or chat. They go into the **Supabase Edge Function secrets**: Supabase dashboard →
+**Project Settings → Edge Functions → Secrets**, or `supabase secrets set GOOGLE_API_KEY=...`.
 
 ### Turning it on (one time)
 
-The code is in the repo; the database change and the server function still have to be applied to Lovable Cloud:
+The migration is already applied to the new Supabase project. What's left:
 
-1. In Lovable's chat, ask:
-   > Apply the SQL migration `supabase/migrations/20261129150000_lead_score.sql` exactly as written, then deploy the
-   > edge function `supabase/functions/lead-intel` (it imports from `supabase/functions/_shared`).
-2. Add the secrets above.
-3. Open a lead → **Analizo**. Lead Score shows "nuk është aktivizuar ende" until steps 1–2 are done; the rest of the
-   CRM works normally either way.
+1. Deploy the server function (it imports from `supabase/functions/_shared`).
+2. Add the secrets above (optional; without them it runs in free mode).
+3. Set `leadScore: true` in `src/lib/features.ts`.
 
-With your own Supabase and the CLI instead:
-
-```bash
-supabase db push
-```
 ```bash
 supabase functions deploy lead-intel
 ```

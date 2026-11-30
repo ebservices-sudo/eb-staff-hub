@@ -251,8 +251,7 @@ For this I need: database access (see below), the keys above, and one approval s
 - Built: scoring engine, Edge Function `lead-intel`, migration, lead panel, badges + score sorting in the list and
   pipeline, settings page with live preview and recalculation, "Analizo të gjitha" with cost cap, pitch → Çmimore.
 - Tested with simulated API answers (whole flow, Google picker, Instagram confirm, "not set up" state).
-- **Not yet tested on real leads**: needs the migration + function applied in Lovable Cloud and the three keys.
-- The database is on **Lovable Cloud** (confirmed in the original brief), so activation goes through Lovable: see README → "Turning it on".
+- **Not yet tested on real leads**: needs the server function deployed to the new Supabase project (see README → "Turning it on").
 
 ## Phase 12: Secret PIN (second step after the password) — built, goes live with the new database
 No email or SMS, no paid service. Migration `20261130120000_secret_pin.sql` (applied to the new project only).
@@ -276,7 +275,8 @@ No email or SMS, no paid service. Migration `20261130120000_secret_pin.sql` (app
   weak PINs, known/new IP, 5 → lock, 10 → owner lock, per-IP limit, owner actions, change/reset,
   password change); screens in the browser with mocked server answers.
 
-## Moving off Lovable Cloud (in progress)
+## Moving off Lovable (in progress)
+0. ✅ Code: no Lovable packages or code left (plain Vite config, Lovable error reporting and preview login broker removed, lockfile no longer downloads from Lovable's package mirror).
 1. ✅ New Supabase project `fcoynkpuhxgvkoezpxxq` (EB Services, Frankfurt, free plan): all 11 migrations applied, RLS on every table, new-user trigger in place.
 2. ✅ "Eksporto të dhënat" on Profili im (read-only JSON of every table).
 3. ⏳ You: in the new project set Site URL / Redirect URLs, turn off public sign-ups, add the two users.
