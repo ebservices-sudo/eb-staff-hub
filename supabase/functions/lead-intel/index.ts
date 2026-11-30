@@ -78,6 +78,10 @@ Deno.serve(async (req) => {
   const { data: auth } = await userClient.auth.getUser();
   const user = auth.user;
   if (!user) return fail("auth", "Not signed in", 401);
+  // Sessions that passed the password but not the secret PIN get nothing (see the secret_pin migration).
+  const { data: verified, error: gateError } = await userClient.rpc("session_verified");
+  if (gateError?.code !== "PGRST202" && verified !== true)
+    return fail("pin_required", "Secret PIN required", 403);
   const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", user.id);
   if (!roles?.some((r) => r.role === "admin" || r.role === "staff"))
     return fail("forbidden", "No access", 403);

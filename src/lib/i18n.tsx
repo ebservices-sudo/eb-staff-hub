@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { crmSq, crmEn } from "./i18n-crm";
 import { docsSq, docsEn } from "./i18n-docs";
 import { uiSq, uiEn } from "./i18n-ui";
+import { pinSq, pinEn } from "./i18n-pin";
 
 export type Lang = "sq" | "en";
 
@@ -197,7 +198,7 @@ const en: Dict = {
   "toast.error": "Something went wrong",
 };
 
-const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq, ...uiSq }, en: { ...en, ...crmEn, ...docsEn, ...uiEn } };
+const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq, ...uiSq, ...pinSq }, en: { ...en, ...crmEn, ...docsEn, ...uiEn, ...pinEn } };
 
 interface Ctx {
   lang: Lang;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ExportData } from "@/components/export-data";
+import { SecuritySection } from "@/components/security-panel";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -130,7 +131,7 @@ function ProfilePage() {
 
         <ExportData />
 
-        <Panel title={t("profile.security")} bodyClassName="p-5">
+        <Panel title={t("profile.change_password")} bodyClassName="p-5">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -163,6 +164,9 @@ function ProfilePage() {
             </Button>
           </form>
         </Panel>
+
+        <h2 className="pt-2 text-lg font-semibold">{t("sec.title")}</h2>
+        <SecuritySection userId={uid} />
       </div>
     </div>
   );

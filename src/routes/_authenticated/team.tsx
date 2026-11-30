@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { useRole } from "@/lib/use-role";
+import { TeamSecurity } from "@/components/security-panel";
 import { fetchProfiles, fmtCurrency, type Call, type Lead, type Task } from "@/lib/crm";
 
 export const Route = createFileRoute("/_authenticated/team")({
@@ -94,6 +95,7 @@ function TeamPage() {
           </table>
         </div>
       </div>
+      <TeamSecurity />
     </div>
   );
 }

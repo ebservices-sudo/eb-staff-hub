@@ -17,10 +17,21 @@ npm run dev          # http://localhost:3000
 
 Production build for Cloudflare: `npm run build` (default target), then `npx wrangler deploy`.
 
+## Sign-in security (secret PIN)
+
+After email + password, each user has a 4-digit secret PIN: created at the first sign-in, asked
+again only from a network (IP) the user hasn't signed in from with the PIN before. The database
+refuses all data to a session until that step is done. Owners reset PINs and unlock accounts on the
+Team page. Details: `supabase/migrations/20261130120000_secret_pin.sql` and PLAN.md, phase 12.
+
+Cloudflare needs one secret for it: **`SUPABASE_SERVICE_ROLE_KEY`** (Workers & Pages → eb-staff-hub →
+Settings → Variables and Secrets → Add → type *Secret*).
+
 ## Where things are
 
 | Path | What |
 |---|---|
+| `src/routes/pin.tsx`, `src/lib/pin/` | Secret PIN screen and server code |
 | `src/routes/_authenticated/*` | App pages (leads, follow-ups, Çmimorja, proposals, contracts, finder, lead-score settings) |
 | `supabase/functions/_shared/catalog.ts` | **The price list.** The only place prices live; the website and the server read it. |
 | `supabase/functions/_shared/scoring.ts` | Lead Score rules (NEED × FIT). Same code runs in the browser and on the server. |

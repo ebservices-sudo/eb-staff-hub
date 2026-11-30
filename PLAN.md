@@ -254,12 +254,34 @@ For this I need: database access (see below), the keys above, and one approval s
 - **Not yet tested on real leads**: needs the migration + function applied in Lovable Cloud and the three keys.
 - The database is on **Lovable Cloud** (confirmed in the original brief), so activation goes through Lovable: see README → "Turning it on".
 
+## Phase 12: Secret PIN (second step after the password) — built, goes live with the new database
+No email or SMS, no paid service. Migration `20261130120000_secret_pin.sql` (applied to the new project only).
+
+- **Flow:** email + password as before → the server reads the real IP (`cf-connecting-ip`, then
+  `x-forwarded-for`, `x-real-ip`) → no PIN yet: create one (typed twice) · known IP: straight in ·
+  new IP: enter the PIN. A correct PIN saves the IP as known.
+- **Server-enforced:** each session's `session_id` must be in `auth_session_gate` (written only by
+  the server). A RESTRICTIVE policy on every table raises 42501 (API answers 403) for any other
+  session, so a password-only session reads and writes nothing, even through the API directly.
+- **PIN:** exactly 4 digits; repeated digits and runs (1234, 4321, 0123, 9876 …) blocked; bcrypt
+  (cost 10, pgcrypto) in `user_pin_secrets`, which no client role can read.
+- **Locks:** 5 wrong in a row → 15 min; 10 wrong since the last PIN success → locked until an owner
+  unlocks; 10 wrong per IP per hour across accounts; every failure logged (`pin_failed_attempts`).
+  A locked account can't enter even from a known IP.
+- **Change / reset:** Profili im → Siguria (password + current PIN + new PIN twice). Owners on the
+  Team page: reset PIN, unlock, clear known networks, see sign-ins. PIN change/reset and any
+  password change clear the known IPs.
+- **Needs on Cloudflare:** secret `SUPABASE_SERVICE_ROLE_KEY` (new project).
+- **Tested:** database rules live on the new project with test users (pending session blocked,
+  weak PINs, known/new IP, 5 → lock, 10 → owner lock, per-IP limit, owner actions, change/reset,
+  password change); screens in the browser with mocked server answers.
+
 ## Moving off Lovable Cloud (in progress)
 1. ✅ New Supabase project `fcoynkpuhxgvkoezpxxq` (EB Services, Frankfurt, free plan): all 11 migrations applied, RLS on every table, new-user trigger in place.
 2. ✅ "Eksporto të dhënat" on Profili im (read-only JSON of every table).
 3. ⏳ You: in the new project set Site URL / Redirect URLs, turn off public sign-ups, add the two users.
 4. ⏳ You: export from the live site and send the file → I import it into the new project, mapping old user ids to the new ones by email.
-5. ⏳ Me: switch the site (`.env` + Netlify) to the new project, check counts together.
+5. ⏳ Me: switch the site (`.env` + Cloudflare) to the new project, check counts together. The secret PIN goes live with this step (needs `SUPABASE_SERVICE_ROLE_KEY` on Cloudflare).
 6. ⏳ You: disconnect Lovable from GitHub, then delete the Lovable project. Revoke the Supabase access token.
 
 ## Expected running costs (estimates, verified in phases 6 and 8)
