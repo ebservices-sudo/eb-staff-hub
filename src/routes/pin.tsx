@@ -36,7 +36,7 @@ function PinPage() {
   async function backToLogin() {
     forgetVerifiedSession();
     await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    window.location.replace("/auth");
   }
 
   async function apply(res: PinResult) {

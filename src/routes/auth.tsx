@@ -81,7 +81,8 @@ function AuthPage() {
     }
     setRemember(remember);
     markSessionAlive();
-    navigate({ to: "/dashboard", replace: true });
+    // Full page load: nothing from a previous account can stay in memory.
+    window.location.replace("/dashboard");
   }
 
   async function onGoogle() {

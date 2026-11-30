@@ -126,7 +126,8 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/auth", replace: true });
+    // Full page load: clears everything the previous account had in memory.
+    window.location.replace("/auth");
   }
 
   const roleLabel = isOwner ? t("role.owner") : t("role.staff");
