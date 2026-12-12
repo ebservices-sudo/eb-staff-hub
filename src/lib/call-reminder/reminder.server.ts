@@ -10,7 +10,7 @@
  *   RESEND_API_KEY            (secret, required)  https://resend.com → API Keys
  *   SUPABASE_SERVICE_ROLE_KEY (secret, already set for the secret PIN)
  *   REMINDER_EMAILS           optional, comma list of CRM login emails. Default: lajqi.sh.euron@gmail.com
- *   REMINDER_FROM             optional sender. Default: "EB Staff Hub <onboarding@resend.dev>"
+ *   REMINDER_FROM             optional sender. Default: "EB Services CRM <onboarding@resend.dev>"
  *   REMINDER_OFF_DAYS         optional days off (Secret, so it survives deploys and can be changed without one):
  *                             MM-DD / MM-DD..MM-DD yearly, YYYY-MM-DD one-off. Default: 12-24..01-05
  *   REMINDER_DAILY_GOAL       optional calls per day. Default: 3
@@ -281,20 +281,21 @@ async function loadData(
 /* ---------------- Email design ---------------- */
 
 const C = {
-  bg: "#f7f8fb",
-  card: "#ffffff",
-  border: "#e4e6f0",
+  // Soft blue-grey page and off-white cards, so the email doesn't glare against Gmail's white.
+  bg: "#dde2ee",
+  card: "#f3f5fa",
+  border: "#cfd5e4",
   text: "#0d0d1c",
-  muted: "#6b6f86",
+  muted: "#5d6279",
   primary: "#322ebd",
-  primarySoft: "#eef1fb",
+  primarySoft: "#dfe3f8",
   navy: "#14135a",
-  red: "#dc2626",
-  redSoft: "#fef2f2",
-  orange: "#ea580c",
-  orangeSoft: "#fff7ed",
-  green: "#16a34a",
-  greenSoft: "#f0fdf4",
+  red: "#c81e1e",
+  redSoft: "#fbe3e3",
+  orange: "#d4520b",
+  orangeSoft: "#fbe8d8",
+  green: "#15803d",
+  greenSoft: "#dcf2e3",
 };
 const FONT = "'Bricolage Grotesque', 'Segoe UI', Helvetica, Arial, sans-serif";
 
@@ -495,7 +496,7 @@ export function renderEmail(
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.navy};background-image:linear-gradient(135deg,${C.navy} 0%,${C.primary} 100%);border-radius:16px;">
       <tr><td style="padding:22px 24px 6px;">
         <img src="${appUrl}/icons/icon-192.png" width="32" height="32" alt="EB" style="border-radius:8px;vertical-align:middle;">
-        <span style="color:#ffffff;font-size:15px;font-weight:700;margin-left:8px;vertical-align:middle;">EB Staff Hub</span>
+        <span style="color:#ffffff;font-size:15px;font-weight:700;margin-left:8px;vertical-align:middle;">EB Services CRM</span>
         <span style="color:#c7c9f5;font-size:13px;float:right;line-height:32px;">${esc(data.dateLabel)}</span>
       </td></tr>
       <tr><td style="padding:10px 24px 24px;">
@@ -532,7 +533,7 @@ export function renderEmail(
     <a href="${appUrl}/followups" style="display:inline-block;padding:13px 26px;border-radius:10px;background:${C.primary};color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Open Follow-ups</a>
   </td></tr>
   <tr><td align="center" style="color:${C.muted};font-size:12px;line-height:1.5;padding:0 0 12px;">
-    Sent by EB Staff Hub every weekday at 10:00 · No emails on weekends or holidays.<br>
+    Sent by EB Services CRM every weekday at 10:00 · No emails on weekends or holidays.<br>
     Log each call in the CRM so tomorrow's numbers are right.
   </td></tr>
 </table>
@@ -567,7 +568,7 @@ async function sendEmail(
 ) {
   const key = setting(env, "RESEND_API_KEY");
   if (!key) throw new Error("RESEND_API_KEY is not set");
-  const from = setting(env, "REMINDER_FROM") || "EB Staff Hub <onboarding@resend.dev>";
+  const from = setting(env, "REMINDER_FROM") || "EB Services CRM <onboarding@resend.dev>";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
