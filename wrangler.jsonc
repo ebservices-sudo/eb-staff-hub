@@ -2,5 +2,8 @@
 // (.output/server/wrangler.json), so only the name and runtime flags are set here.
 {
   "name": "eb-staff-hub",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  // Call reminder email: Mon–Fri 08:00 and 09:00 UTC. The code sends only the one that is 10:00
+  // in Kosovo, so it stays at 10:00 through summer and winter time (src/lib/call-reminder/).
+  "triggers": { "crons": ["0 8 * * 1-5", "0 9 * * 1-5"] }
 }

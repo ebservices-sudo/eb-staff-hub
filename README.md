@@ -27,6 +27,25 @@ Team page. Details: `supabase/migrations/20261130120000_secret_pin.sql` and PLAN
 Cloudflare needs one secret for it: **`SUPABASE_SERVICE_ROLE_KEY`** (Workers & Pages → eb-staff-hub →
 Settings → Variables and Secrets → Add → type *Secret*).
 
+## Daily call reminder email
+
+Every weekday at **10:00 Kosovo time** the CRM emails a call list: overdue follow-ups, today's
+follow-ups, the next 7 days, and leads to call so each day has at least **3 calls**. No email on
+Saturdays, Sundays or days off (default **24 Dec – 5 Jan**, every year). Owners can send it to
+themselves any time with **Follow-ups → Email me today's call list**.
+
+- Code: `src/lib/call-reminder/reminder.server.ts` (data, design, rules) and
+  `src/server/plugins/call-reminder.ts` (cron). Crons in `wrangler.jsonc` fire Mon–Fri at 08:00 and
+  09:00 UTC; the code sends only the one that is 10:00 in Kosovo, so summer time needs no change.
+- Sends through [Resend](https://resend.com) (free: 100 emails/day). Cloudflare → Workers →
+  the CRM worker → Settings → Variables and Secrets:
+  - **`RESEND_API_KEY`** (Secret, required).
+  - Optional: `REMINDER_EMAILS` (comma list of CRM login emails, default `lajqi.sh.euron@gmail.com`),
+    `REMINDER_OFF_DAYS` (e.g. `12-24..01-05,04-09`), `REMINDER_DAILY_GOAL` (default 3),
+    `REMINDER_FROM` (default `EB Staff Hub <onboarding@resend.dev>`, which only delivers to the email
+    the Resend account was made with; verify `ebservicesks.com` in Resend to send from `crm@ebservicesks.com`
+    or to other people), `APP_URL` (default `https://crm.ebservicesks.com`).
+
 ## Where things are
 
 | Path | What |

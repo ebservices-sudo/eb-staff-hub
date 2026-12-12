@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Mail, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
 import { useRole } from "@/lib/use-role";
@@ -10,6 +11,7 @@ import { TaskDialog } from "@/components/task-dialog";
 import { FOLLOW_UP_SELECT, FollowUpRow, type FollowUpTask } from "@/components/follow-up-row";
 import { cn } from "@/lib/utils";
 import { dueBucket, fetchProfiles } from "@/lib/crm";
+import { sendCallReminderTest } from "@/lib/call-reminder.functions";
 
 export const Route = createFileRoute("/_authenticated/followups")({
   head: () => ({
@@ -28,6 +30,20 @@ function FollowUpsPage() {
   const { t } = useT();
   const { uid, isOwner } = useRole();
   const [open, setOpen] = useState(false);
+  const [mailing, setMailing] = useState(false);
+
+  async function emailMe() {
+    setMailing(true);
+    try {
+      const r = await sendCallReminderTest();
+      if (r.ok) toast.success(t("fu.reminder.sent").replace("{email}", r.sentTo));
+      else toast.error(r.reason === "not_configured" ? t("fu.reminder.notConfigured") : `${t("fu.reminder.failed")} (${r.reason})`);
+    } catch {
+      toast.error(t("fu.reminder.failed"));
+    } finally {
+      setMailing(false);
+    }
+  }
   const [tab, setTab] = useState<Tab | null>(null);
   const [scope, setScope] = useState<Scope | null>(null);
   const activeScope: Scope = scope ?? (isOwner ? "all" : "mine");
@@ -67,9 +83,16 @@ function FollowUpsPage() {
             {t("fu.summary").replace("{today}", String(groups.today.length)).replace("{overdue}", String(groups.overdue.length))}
           </p>
         </div>
-        <Button onClick={() => setOpen(true)}>
-          <Plus /> {t("fu.new")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isOwner && (
+            <Button variant="outline" onClick={emailMe} disabled={mailing} title={t("fu.reminder.hint")}>
+              <Mail /> {mailing ? t("common.loading") : t("fu.reminder.button")}
+            </Button>
+          )}
+          <Button onClick={() => setOpen(true)}>
+            <Plus /> {t("fu.new")}
+          </Button>
+        </div>
       </div>
       <TaskDialog open={open} onOpenChange={setOpen} defaultKind="followup" />
 

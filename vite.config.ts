@@ -24,7 +24,13 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
   if (command === "build") {
     // Cloudflare Workers by default; NITRO_PRESET can pick another target.
     const { nitro } = await import("nitro/vite");
-    plugins.push(nitro({ defaultPreset: "cloudflare-module" }));
+    plugins.push(
+      nitro({
+        defaultPreset: "cloudflare-module",
+        // Cron handler for the weekday 10:00 call reminder email (crons are in wrangler.jsonc).
+        plugins: ["./src/server/plugins/call-reminder.ts"],
+      }),
+    );
   }
   plugins.push(viteReact());
 
