@@ -159,6 +159,8 @@ interface TaskRow {
   created_by: string | null;
   lead_id: string | null;
   leads: LeadRef | null;
+  /** First name of the teammate it's assigned to, when it isn't the reader's own. */
+  owner?: string | null;
 }
 interface LeadRow extends LeadRef {
   industry: string | null;
@@ -190,6 +192,7 @@ export interface ReminderData {
 async function loadData(
   db: SupabaseClient,
   person: Person,
+  people: Person[],
   now: Date,
   goal: number,
   appUrl: string,
@@ -204,8 +207,12 @@ async function loadData(
   const lastWorkStart = addLocalDays(p.y, p.m, p.d, -back);
   const lastWorkEnd = addLocalDays(p.y, p.m, p.d, -back + 1);
 
-  const mine = (row: { assigned_to: string | null; created_by: string | null }) =>
-    row.assigned_to === person.id || (!row.assigned_to && row.created_by === person.id);
+  const ownerId = (row: { assigned_to: string | null; created_by: string | null }) =>
+    row.assigned_to ?? row.created_by;
+  const firstName = (id: string | null) => {
+    const who = people.find((x) => x.id === id);
+    return (who?.full_name || who?.email || "").split(/[\s@]/)[0] || null;
+  };
 
   const [tasksRes, leadsRes, callsRes] = await Promise.all([
     db
@@ -235,7 +242,11 @@ async function loadData(
   if (callsRes.error) throw new Error(`calls: ${callsRes.error.message}`);
 
   const allOpen = (tasksRes.data ?? []) as unknown as TaskRow[];
-  const myTasks = allOpen.filter(mine);
+  // Everyone's follow-ups (as on the CRM's "Të gjithë" tab); teammates' ones carry their name.
+  const myTasks = allOpen.map((t) => {
+    const id = ownerId(t);
+    return id && id !== person.id ? { ...t, owner: firstName(id) } : t;
+  });
   const overdue: TaskRow[] = [];
   const today: TaskRow[] = [];
   const upcoming: TaskRow[] = [];
@@ -343,6 +354,9 @@ function taskRows(tasks: TaskRow[], now: Date, accent: string, appUrl: string): 
       const lead = t.leads;
       const name = lead?.name ?? "No lead";
       const link = lead ? `${appUrl}/leads/${lead.id}` : `${appUrl}/followups`;
+      const ownerTag = t.owner
+        ? `<span style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:${C.primarySoft};color:${C.primary};font-size:11px;font-weight:700;vertical-align:middle;">${esc(t.owner)}</span>`
+        : "";
       const sub = [
         t.kind === "meeting" ? "Meeting" : null,
         t.title,
@@ -354,7 +368,7 @@ function taskRows(tasks: TaskRow[], now: Date, accent: string, appUrl: string): 
         .join(" · ");
       return `<tr>
   <td style="padding:12px 0;border-top:1px solid ${C.border};">
-    <a href="${link}" style="color:${C.text};font-size:15px;font-weight:600;text-decoration:none;">${esc(name)}</a>
+    <a href="${link}" style="color:${C.text};font-size:15px;font-weight:600;text-decoration:none;">${esc(name)}</a>${ownerTag}
     <div style="color:${C.muted};font-size:13px;margin-top:2px;">${sub}</div>
     <div style="color:${accent};font-size:12px;font-weight:600;margin-top:4px;">${esc(t.due_at ? dueText(t.due_at, now) : "")}</div>
   </td>
@@ -541,7 +555,7 @@ export function renderEmail(
 </body></html>`;
 
   const line = (t: TaskRow) =>
-    `- ${t.leads?.name ?? "No lead"} — ${t.title} — ${displayPhone(t.leads?.phone)} (${t.due_at ? dueText(t.due_at, now) : ""})`;
+    `- ${t.leads?.name ?? "No lead"}${t.owner ? ` [${t.owner}]` : ""} — ${t.title} — ${displayPhone(t.leads?.phone)} (${t.due_at ? dueText(t.due_at, now) : ""})`;
   const text = [
     `Good morning ${firstName} — time to make your calls (goal: ${goal} today).`,
     `${data.lastWorkdayLabel}: ${data.callsLastWorkday}/${goal} calls. This week: ${data.callsThisWeek}/${weekGoal}.`,
@@ -631,7 +645,7 @@ export async function runCallReminder(
       continue;
     }
     try {
-      const data = await loadData(db, person, now, goal, appUrl);
+      const data = await loadData(db, person, (people ?? []) as Person[], now, goal, appUrl);
       await sendEmail(env, person.email, renderEmail(data, now));
       result.sent.push(person.email);
     } catch (e) {
