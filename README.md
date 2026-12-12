@@ -41,7 +41,7 @@ themselves any time with **Follow-ups → Email me today's call list**.
   the CRM worker → Settings → Variables and Secrets:
   - **`RESEND_API_KEY`** (Secret, required).
   - Optional: `REMINDER_EMAILS` (comma list of CRM login emails, default `lajqi.sh.euron@gmail.com`),
-    `REMINDER_OFF_DAYS` (e.g. `12-24..01-05,04-09`), `REMINDER_DAILY_GOAL` (default 3),
+    `REMINDER_OFF_DAYS` (add it as a *Secret* so deploys keep it; yearly `12-24..01-05`, one-off `2027-03-08`, comma list), `REMINDER_DAILY_GOAL` (default 3),
     `REMINDER_FROM` (default `EB Staff Hub <onboarding@resend.dev>`, which only delivers to the email
     the Resend account was made with; verify `ebservicesks.com` in Resend to send from `crm@ebservicesks.com`
     or to other people), `APP_URL` (default `https://crm.ebservicesks.com`).

@@ -11,7 +11,8 @@
  *   SUPABASE_SERVICE_ROLE_KEY (secret, already set for the secret PIN)
  *   REMINDER_EMAILS           optional, comma list of CRM login emails. Default: lajqi.sh.euron@gmail.com
  *   REMINDER_FROM             optional sender. Default: "EB Staff Hub <onboarding@resend.dev>"
- *   REMINDER_OFF_DAYS         optional days off, MM-DD or MM-DD..MM-DD, comma list. Default: 12-24..01-05
+ *   REMINDER_OFF_DAYS         optional days off (Secret, so it survives deploys and can be changed without one):
+ *                             MM-DD / MM-DD..MM-DD yearly, YYYY-MM-DD one-off. Default: 12-24..01-05
  *   REMINDER_DAILY_GOAL       optional calls per day. Default: 3
  *   APP_URL                   optional CRM address for links. Default: https://crm.ebservicesks.com
  */
@@ -100,21 +101,31 @@ function mmdd(m: number, d: number) {
   return m * 100 + d;
 }
 
-/** True when the local date falls in REMINDER_OFF_DAYS (yearly, ranges may wrap over New Year). */
-export function isOffDay(p: Pick<LocalParts, "m" | "d">, spec: string): boolean {
-  const today = mmdd(p.m, p.d);
+/**
+ * True when the local date is a day off. REMINDER_OFF_DAYS is a comma list of:
+ *   MM-DD or MM-DD..MM-DD            every year (ranges may wrap over New Year), e.g. 12-24..01-05
+ *   YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD   one time only, e.g. 2027-03-08
+ */
+export function isOffDay(p: Pick<LocalParts, "y" | "m" | "d">, spec: string): boolean {
+  const yearly = mmdd(p.m, p.d);
+  const exact = p.y * 10000 + yearly;
   for (const raw of spec
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)) {
     const [a, b = a] = raw.split("..").map((s) => s.trim());
-    const [am, ad] = a.split("-").map(Number);
-    const [bm, bd] = b.split("-").map(Number);
-    if (!am || !ad || !bm || !bd) continue;
-    const from = mmdd(am, ad);
-    const to = mmdd(bm, bd);
-    const inside = from <= to ? today >= from && today <= to : today >= from || today <= to;
-    if (inside) return true;
+    const pa = a.split("-").map(Number);
+    const pb = b.split("-").map(Number);
+    if (pa.some((n) => !n) || pb.some((n) => !n) || pa.length !== pb.length) continue;
+    if (pa.length === 3) {
+      const from = pa[0] * 10000 + mmdd(pa[1], pa[2]);
+      const to = pb[0] * 10000 + mmdd(pb[1], pb[2]);
+      if (exact >= from && exact <= to) return true;
+    } else if (pa.length === 2) {
+      const from = mmdd(pa[0], pa[1]);
+      const to = mmdd(pb[0], pb[1]);
+      if (from <= to ? yearly >= from && yearly <= to : yearly >= from || yearly <= to) return true;
+    }
   }
   return false;
 }
