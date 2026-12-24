@@ -22,6 +22,7 @@ import {
   User,
   Users,
   UsersRound,
+  Wallet,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -113,6 +114,7 @@ export function AppShell({ email, children }: { email: string; children: ReactNo
   const admin: NavItem[] = isOwner
     ? [
         { to: "/team", label: t("nav.team"), icon: UsersRound },
+        { to: "/finance", label: t("nav.finance"), icon: Wallet },
         ...(FEATURES.leadScore ? [{ to: "/lead-score", label: t("nav.lead_score"), icon: Gauge }] : []),
       ]
     : [];

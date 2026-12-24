@@ -275,6 +275,12 @@ No email or SMS, no paid service. Migration `20261130120000_secret_pin.sql` (app
   weak PINs, known/new IP, 5 → lock, 10 → owner lock, per-IP limit, owner actions, change/reset,
   password change); screens in the browser with mocked server answers.
 
+## Phase 13: Financat (owners only) — built
+Migration `20261224120000_finance.sql`: accounts (Online, Kesh) with starting balances, income and
+expense entries in euros, and monthly entries booked by a daily job (`finance-recurring`) and when
+an owner opens the page; foreign-currency ones are flagged to confirm the euro amount.
+RLS: owners only plus the verified-session rule. The figures live only in the database.
+
 ## Moving off Lovable (in progress)
 0. ✅ Code: no Lovable packages or code left (plain Vite config, Lovable error reporting and preview login broker removed, lockfile no longer downloads from Lovable's package mirror).
 1. ✅ New Supabase project `fcoynkpuhxgvkoezpxxq` (EB Services, Frankfurt, free plan): all 11 migrations applied, RLS on every table, new-user trigger in place.

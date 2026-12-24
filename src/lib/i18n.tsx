@@ -3,6 +3,7 @@ import { crmSq, crmEn } from "./i18n-crm";
 import { docsSq, docsEn } from "./i18n-docs";
 import { uiSq, uiEn } from "./i18n-ui";
 import { pinSq, pinEn } from "./i18n-pin";
+import { finSq, finEn } from "./i18n-finance";
 
 export type Lang = "sq" | "en";
 
@@ -198,7 +199,7 @@ const en: Dict = {
   "toast.error": "Something went wrong",
 };
 
-const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq, ...uiSq, ...pinSq }, en: { ...en, ...crmEn, ...docsEn, ...uiEn, ...pinEn } };
+const dicts: Record<Lang, Dict> = { sq: { ...sq, ...crmSq, ...docsSq, ...uiSq, ...pinSq, ...finSq }, en: { ...en, ...crmEn, ...docsEn, ...uiEn, ...pinEn, ...finEn } };
 
 interface Ctx {
   lang: Lang;
