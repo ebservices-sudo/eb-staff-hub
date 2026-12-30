@@ -71,6 +71,12 @@ async function pinNotInstalled(token: string): Promise<boolean> {
   return error?.code === "PGRST202";
 }
 
+/** True when this session passed the PIN step (or the database has no PIN rules at all). */
+export async function sessionPassedPin(token: string): Promise<boolean> {
+  const { data, error } = await client(PUBLISHABLE_KEY, token).rpc("session_verified");
+  return data === true || error?.code === "PGRST202";
+}
+
 type Action = "status" | "create" | "verify" | "change";
 
 export async function runPin(

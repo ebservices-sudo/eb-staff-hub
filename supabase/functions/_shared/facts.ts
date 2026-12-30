@@ -161,6 +161,26 @@ export function classifyUrl(url?: string | null): {
   }
 }
 
+/**
+ * True for a public website address: http(s), a real domain name, no IP addresses or internal names.
+ * shortcut: checks the name, not what it resolves to; resolve DNS too if the function ever runs next to private services.
+ */
+export function isPublicUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase().replace(/\.$/, "");
+    return (
+      (u.protocol === "http:" || u.protocol === "https:") &&
+      !u.username &&
+      !u.password &&
+      /\.[a-z][a-z0-9-]*$/.test(host) &&
+      !/\.(localhost|local|internal|lan|home|arpa)$/.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Facts as short, citable sentences for the pitch. Only checked facts are listed. */
 export function factList(f: LeadFacts): { id: string; text: string }[] {
   const out: { id: string; text: string }[] = [];

@@ -38,6 +38,9 @@ export const sendCallReminderTest = createServerFn({ method: "POST" }).handler(
     const { data: userData, error } = await admin.auth.getUser(token);
     const user = userData?.user;
     if (error || !user?.email) return { ok: false, reason: "signed_out" };
+    // The service key skips the database's PIN rule, so it has to be checked here.
+    const { sessionPassedPin } = await import("@/lib/pin/pin.server");
+    if (!(await sessionPassedPin(token))) return { ok: false, reason: "pin_required" };
     const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", user.id);
     if (!(roles ?? []).some((r) => r.role === "admin")) return { ok: false, reason: "owners_only" };
 

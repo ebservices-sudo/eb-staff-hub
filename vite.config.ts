@@ -29,6 +29,17 @@ export default defineConfig(async ({ command, mode }): Promise<UserConfig> => {
         defaultPreset: "cloudflare-module",
         // Cron handler for the weekday 10:00 call reminder email (crons are in wrangler.jsonc).
         plugins: ["./src/server/plugins/call-reminder.ts"],
+        routeRules: {
+          "/**": {
+            headers: {
+              "content-security-policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+              "x-frame-options": "DENY",
+              "x-content-type-options": "nosniff",
+              "referrer-policy": "strict-origin-when-cross-origin",
+              "strict-transport-security": "max-age=31536000",
+            },
+          },
+        },
       }),
     );
   }

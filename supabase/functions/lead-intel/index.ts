@@ -19,6 +19,7 @@ import { SERVICES, TERMS, serviceById } from "../_shared/catalog.ts";
 import {
   classifyUrl,
   factList,
+  isPublicUrl,
   type GoogleCandidate,
   type GoogleFacts,
   type InstagramFacts,
@@ -60,6 +61,19 @@ async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<
   } finally {
     clearTimeout(t);
   }
+}
+
+/** Like fetch with redirects, but every hop must be a public website (never an internal address). */
+async function fetchPublic(url: string, init: RequestInit): Promise<Response> {
+  for (let hop = 0; hop < 6; hop++) {
+    if (!isPublicUrl(url)) throw new Error("Not a public address");
+    const res = await fetch(url, { ...init, redirect: "manual" });
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!next) return res;
+    await res.body?.cancel();
+    url = new URL(next, url).href;
+  }
+  throw new Error("Too many redirects");
 }
 
 const digits = (s?: string | null) => (s ?? "").replace(/\D/g, "").slice(-8);
@@ -350,9 +364,8 @@ async function website(ctx: Ctx, rawUrl: string): Promise<{ facts: WebsiteFacts;
     if (!settings.checks.read_homepage) return { status: "not_checked" as const };
     try {
       const res = await withTimeout(12000, (signal) =>
-        fetch(url, {
+        fetchPublic(url, {
           signal,
-          redirect: "follow",
           headers: { "User-Agent": "Mozilla/5.0 (compatible; EBStaffHub/1.0)" },
         }),
       );
@@ -430,7 +443,10 @@ async function instagram(
       `https://graph.facebook.com/${version}/${igId}?fields=${encodeURIComponent(fields)}&access_token=${token}`,
       { signal },
     ),
-  );
+  ).catch(() => {
+    // Network errors can contain the full URL, which includes the token.
+    throw new Error("Instagram request failed");
+  });
   const d = await res.json();
   if (!res.ok) {
     // Error 110 / "not a business account" style answers mean the account exists but isn't Business/Creator.
